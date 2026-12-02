@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -733,6 +734,69 @@ func employeePortalDocumentLinkID(t *testing.T, stdout string) string {
 	require.True(t, ok, "add output %q", stdout)
 
 	return strings.TrimSpace(id)
+}
+
+func TestCLI_FindingVerify(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	yesterday := time.Now().AddDate(0, 0, -1).UTC().Format(time.DateOnly) + "T00:00:00Z"
+
+	findingID := session.mustID(
+		"finding", "create",
+		"--org", session.orgID,
+		"--kind", "MINOR_NONCONFORMITY",
+		"--title", factory.SafeName("cli-finding-verify"),
+		"--status", "MITIGATED",
+		"--priority", "MEDIUM",
+		"--due-date", yesterday,
+	)
+
+	assert.Empty(
+		t,
+		decodeListIDs(t, session.must("finding", "list", "--org", session.orgID, "--overdue", "--json")),
+		"a MITIGATED finding is not overdue",
+	)
+
+	session.must(
+		"finding", "verify", findingID,
+		"--result", "not-effective",
+		"--notes", "Two leavers still had access.",
+	)
+	assert.Equal(
+		t,
+		[]string{findingID},
+		decodeListIDs(t, session.must("finding", "list", "--org", session.orgID, "--overdue", "--json")),
+	)
+
+	session.must(
+		"finding", "verify", findingID,
+		"--result", "effective",
+		"--notes", "Re-sampled after the fix; no access left.",
+	)
+
+	var view struct {
+		ID            string `json:"id"`
+		Status        string `json:"status"`
+		Verifications []struct {
+			Result string `json:"result"`
+			Notes  string `json:"notes"`
+		} `json:"verifications"`
+	}
+
+	require.NoError(
+		t,
+		json.Unmarshal([]byte(session.must("finding", "view", findingID, "--json")), &view),
+	)
+	assert.Equal(t, findingID, view.ID)
+	assert.Equal(t, "CLOSED", view.Status)
+	require.Len(t, view.Verifications, 2)
+	assert.Equal(t, "EFFECTIVE", view.Verifications[0].Result)
+	assert.Equal(t, "Re-sampled after the fix; no access left.", view.Verifications[0].Notes)
+	assert.Equal(t, "NOT_EFFECTIVE", view.Verifications[1].Result)
+
+	_, _, err := session.run("finding", "verify", findingID, "--result", "effective", "--notes", "Again.")
+	require.Error(t, err, "a closed finding cannot be verified again")
 }
 
 type prbSession struct {

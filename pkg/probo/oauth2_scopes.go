@@ -134,6 +134,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionFindingTaskMappingCreate,
 		ActionFindingTaskMappingDelete,
 		ActionFindingPublish,
+		ActionFindingVerify,
 	},
 	ScopeV1BusinessFunctionRead: {
 		ActionBusinessFunctionGet,

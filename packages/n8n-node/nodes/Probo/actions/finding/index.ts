@@ -29,6 +29,7 @@ import * as linkTaskOp from './linkTask.operation';
 import * as publishOp from './publish.operation';
 import * as unlinkAuditOp from './unlinkAudit.operation';
 import * as unlinkTaskOp from './unlinkTask.operation';
+import * as verifyOp from './verify.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -102,6 +103,12 @@ export const description: INodeProperties[] = [
 				description: 'Update an existing finding',
 				action: 'Update a finding',
 			},
+			{
+				name: 'Verify',
+				value: 'verify',
+				description: 'Verify the corrective action of a finding',
+				action: 'Verify a finding',
+			},
 		],
 		default: 'create',
 	},
@@ -115,6 +122,7 @@ export const description: INodeProperties[] = [
 	...publishOp.description,
 	...unlinkAuditOp.description,
 	...unlinkTaskOp.description,
+	...verifyOp.description,
 ];
 
 export {
@@ -128,4 +136,5 @@ export {
 	publishOp as publish,
 	unlinkAuditOp as unlinkAudit,
 	unlinkTaskOp as unlinkTask,
+	verifyOp as verify,
 };

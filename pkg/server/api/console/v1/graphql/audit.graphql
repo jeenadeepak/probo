@@ -79,6 +79,20 @@ enum FindingPriority
         )
 }
 
+enum FindingVerificationResult
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.FindingVerificationResult"
+    ) {
+    EFFECTIVE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.FindingVerificationResultEffective"
+        )
+    NOT_EFFECTIVE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.FindingVerificationResultNotEffective"
+        )
+}
+
 enum AuditOrderField
     @goModel(model: "go.probo.inc/probo/pkg/coredata.AuditOrderField") {
     CREATED_AT
@@ -156,6 +170,10 @@ input FindingFilter {
     ownerId: ID
     auditId: ID
     query: String
+    """
+    Only findings past their due date that are still OPEN or IN_PROGRESS.
+    """
+    overdue: Boolean
 }
 
 type Audit implements Node & Taggable {
@@ -245,6 +263,11 @@ type Finding implements Node & Taggable {
     priority: FindingPriority!
     risk: Risk @goField(forceResolver: true)
     effectivenessCheck: String
+    """
+    Verifications of the corrective action, newest first. Reopening a
+    finding keeps them.
+    """
+    verifications: [FindingVerification!]! @goField(forceResolver: true)
     tasks(
         first: Int
         after: CursorKey
@@ -293,6 +316,16 @@ type FindingEdge
     node: Finding!
 }
 
+"""
+A check of the effectiveness of the corrective action of a finding.
+"""
+type FindingVerification {
+    verifier: Profile! @goField(forceResolver: true)
+    result: FindingVerificationResult!
+    notes: String!
+    verifiedAt: Datetime!
+}
+
 extend type Mutation {
     createAudit(input: CreateAuditInput!): CreateAuditPayload
     updateAudit(input: UpdateAuditInput!): UpdateAuditPayload
@@ -314,6 +347,7 @@ extend type Mutation {
     deleteFindingTaskMapping(
         input: DeleteFindingTaskMappingInput!
     ): DeleteFindingTaskMappingPayload!
+    verifyFinding(input: VerifyFindingInput!): VerifyFindingPayload!
     createAuditFrameworkMapping(
         input: CreateAuditFrameworkMappingInput!
     ): CreateAuditFrameworkMappingPayload
@@ -380,6 +414,9 @@ input CreateFindingInput {
     correctiveAction: String
     ownerId: ID
     dueDate: Datetime
+    """
+    A major or minor nonconformity cannot be created as CLOSED.
+    """
     status: FindingStatus!
     priority: FindingPriority!
     riskId: ID
@@ -396,6 +433,10 @@ input UpdateFindingInput {
     correctiveAction: String @goField(omittable: true)
     ownerId: ID
     dueDate: Datetime @goField(omittable: true)
+    """
+    A major or minor nonconformity cannot be set to CLOSED: verifyFinding
+    with an EFFECTIVE result closes it.
+    """
     status: FindingStatus
     priority: FindingPriority
     riskId: ID @goField(omittable: true)
@@ -435,6 +476,22 @@ input DeleteFindingTaskMappingInput {
 type DeleteFindingTaskMappingPayload {
     deletedFindingId: ID!
     deletedTaskId: ID!
+}
+
+"""
+Records the caller as the verifier of the corrective action. EFFECTIVE
+closes the finding and NOT_EFFECTIVE moves it back to IN_PROGRESS. The owner
+of the finding cannot verify it, and a CLOSED, RISK_ACCEPTED or
+FALSE_POSITIVE finding cannot be verified.
+"""
+input VerifyFindingInput {
+    findingId: ID!
+    result: FindingVerificationResult!
+    notes: String!
+}
+
+type VerifyFindingPayload {
+    finding: Finding!
 }
 
 type CreateAuditPayload {

@@ -42,6 +42,7 @@ export interface FindingsListVariables {
   priority: FindingPriority | null;
   ownerId: string | null;
   auditId: string | null;
+  overdue: boolean | null;
 }
 
 function pageNumber(value: string | null): number {
@@ -62,6 +63,7 @@ export function findingsListVariables(input: {
   priority: FindingPriority | null;
   ownerId: string | null;
   auditId: string | null;
+  overdue: boolean;
   after: string | null;
   before: string | null;
 }): FindingsListVariables {
@@ -78,6 +80,7 @@ export function findingsListVariables(input: {
     priority: input.priority,
     ownerId: input.ownerId,
     auditId: input.auditId,
+    overdue: input.overdue ? true : null,
   };
 }
 
@@ -92,6 +95,7 @@ export function findingsListVariablesKey(variables: Partial<FindingsListVariable
     variables.priority ?? null,
     variables.ownerId ?? null,
     variables.auditId ?? null,
+    variables.overdue ?? null,
   ]);
 }
 
@@ -105,6 +109,7 @@ export function useFindingsListFilters() {
   const priority = isFindingPriority(priorityValue) ? priorityValue : null;
   const ownerId = param(searchParams.get("owner"));
   const auditId = param(searchParams.get("audit"));
+  const overdue = searchParams.get("overdue") === "1";
   const after = searchParams.get("after") || null;
   const before = after ? null : searchParams.get("before") || null;
   const page = after == null && before == null
@@ -157,6 +162,10 @@ export function useFindingsListFilters() {
     setText("audit", value);
   }, [setText]);
 
+  const setOverdue = useCallback((value: boolean) => {
+    setText("overdue", value ? "1" : null);
+  }, [setText]);
+
   const setPageCursor = useCallback((cursor: {
     after?: string | null;
     before?: string | null;
@@ -186,6 +195,7 @@ export function useFindingsListFilters() {
       next.delete("priority");
       next.delete("owner");
       next.delete("audit");
+      next.delete("overdue");
     }, { resetPage: true, replace: true });
   }, [write]);
 
@@ -193,7 +203,8 @@ export function useFindingsListFilters() {
     || status != null
     || priority != null
     || ownerId != null
-    || auditId != null;
+    || auditId != null
+    || overdue;
 
   return {
     kind,
@@ -201,6 +212,7 @@ export function useFindingsListFilters() {
     priority,
     ownerId,
     auditId,
+    overdue,
     after,
     before,
     page,
@@ -211,6 +223,7 @@ export function useFindingsListFilters() {
       priority,
       ownerId,
       auditId,
+      overdue,
       after,
       before,
     }),
@@ -219,6 +232,7 @@ export function useFindingsListFilters() {
     setPriority,
     setOwnerId,
     setAuditId,
+    setOverdue,
     setPageCursor,
     clear,
   };

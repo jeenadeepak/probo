@@ -75,6 +75,13 @@ export const description: INodeProperties[] = [
 				description: 'Only return findings linked to this audit',
 			}),
 			{
+				displayName: 'Overdue',
+				name: 'overdue',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to only return findings past their due date that are still open or in progress',
+			},
+			{
 				displayName: 'Query',
 				name: 'query',
 				type: 'string',
@@ -135,6 +142,10 @@ export async function execute(
 
 	if (this.getNodeParameter('filters.query', itemIndex, '') as string) {
 		filter.query = this.getNodeParameter('filters.query', itemIndex, '') as string;
+	}
+
+	if (this.getNodeParameter('filters.overdue', itemIndex, false) as boolean) {
+		filter.overdue = true;
 	}
 
 	if (Object.keys(filter).length > 0) {

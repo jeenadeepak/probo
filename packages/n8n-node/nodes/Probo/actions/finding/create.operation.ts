@@ -201,7 +201,7 @@ export const description: INodeProperties[] = [
 					},
 				],
 				default: 'OPEN',
-				description: 'The status of the finding',
+				description: 'The status of the finding. A major or minor nonconformity cannot be created as closed.',
 			},
 		],
 	},

@@ -70,6 +70,13 @@ type (
 		RiskID             **gid.GID
 		EffectivenessCheck **string
 	}
+
+	VerifyFindingRequest struct {
+		FindingID  gid.GID
+		IdentityID gid.GID
+		Result     coredata.FindingVerificationResult
+		Notes      string
+	}
 )
 
 func (r *CreateFindingRequest) Validate() error {
@@ -115,6 +122,58 @@ func (r *UpdateFindingRequest) Validate() error {
 	v.Check(r.EffectivenessCheck, "effectiveness_check", validator.SafeText(ContentMaxLength))
 
 	return v.Error()
+}
+
+func (r *VerifyFindingRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(r.FindingID, "finding_id", validator.Required(), validator.GID(coredata.FindingEntityType))
+	v.Check(r.IdentityID, "identity_id", validator.Required(), validator.GID(coredata.IdentityEntityType))
+	v.Check(r.Result, "result", validator.Required(), validator.OneOfSlice(coredata.FindingVerificationResults()))
+	v.Check(r.Notes, "notes", validator.Required(), validator.SafeText(ContentMaxLength))
+
+	return v.Error()
+}
+
+// findingRequiresVerification reports whether a finding of this kind can only
+// be closed by an effective verification of its corrective action.
+func findingRequiresVerification(kind coredata.FindingKind) bool {
+	switch kind {
+	case coredata.FindingKindMajorNonconformity, coredata.FindingKindMinorNonconformity:
+		return true
+	}
+
+	return false
+}
+
+func errFindingClosedWithoutVerification() error {
+	return validator.ValidationErrors{
+		{
+			Field:   "status",
+			Code:    validator.ErrorCodeCustom,
+			Message: "a nonconformity is closed by recording an effective verification",
+		},
+	}
+}
+
+func errFindingNotVerifiable(status coredata.FindingStatus) error {
+	return validator.ValidationErrors{
+		{
+			Field:   "finding_id",
+			Code:    validator.ErrorCodeCustom,
+			Message: fmt.Sprintf("cannot verify a finding with status %s", status),
+		},
+	}
+}
+
+func errOwnerCannotVerifyFinding() error {
+	return validator.ValidationErrors{
+		{
+			Field:   "verifier",
+			Code:    validator.ErrorCodeCustom,
+			Message: "must not be the owner of the finding",
+		},
+	}
 }
 
 func (s FindingService) Get(
@@ -167,6 +226,10 @@ func (s *FindingService) Create(
 ) (*coredata.Finding, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	if req.Status != nil && *req.Status == coredata.FindingStatusClosed && findingRequiresVerification(req.Kind) {
+		return nil, fmt.Errorf("invalid request: %w", errFindingClosedWithoutVerification())
 	}
 
 	now := time.Now()
@@ -301,6 +364,12 @@ func (s *FindingService) Update(
 			}
 
 			if req.Status != nil {
+				if *req.Status == coredata.FindingStatusClosed &&
+					finding.Status != coredata.FindingStatusClosed &&
+					findingRequiresVerification(finding.Kind) {
+					return fmt.Errorf("cannot update finding: %w", errFindingClosedWithoutVerification())
+				}
+
 				finding.Status = *req.Status
 			}
 
@@ -352,6 +421,108 @@ func (s *FindingService) Update(
 	}
 
 	return finding, nil
+}
+
+// Verify records the caller's verification of the corrective action of the
+// finding. An effective result closes the finding, and a not effective result
+// moves it back to IN_PROGRESS. The owner of the finding cannot verify it.
+func (s *FindingService) Verify(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req *VerifyFindingRequest,
+) (*coredata.Finding, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	finding := &coredata.Finding{}
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := coredata.LockID(ctx, tx, scope, "findings", req.FindingID); err != nil {
+				return fmt.Errorf("cannot lock finding: %w", err)
+			}
+
+			if err := finding.LoadByID(ctx, tx, scope, req.FindingID); err != nil {
+				return fmt.Errorf("cannot load finding: %w", err)
+			}
+
+			switch finding.Status {
+			case coredata.FindingStatusClosed,
+				coredata.FindingStatusRiskAccepted,
+				coredata.FindingStatusFalsePositive:
+				return fmt.Errorf("cannot verify finding: %w", errFindingNotVerifiable(finding.Status))
+			}
+
+			verifier := &coredata.MembershipProfile{}
+			if err := verifier.LoadByIdentityIDAndOrganizationID(ctx, tx, scope, req.IdentityID, finding.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load verifier profile: %w", err)
+			}
+
+			if finding.OwnerID != nil && *finding.OwnerID == verifier.ID {
+				return fmt.Errorf("cannot verify finding: %w", errOwnerCannotVerifyFinding())
+			}
+
+			now := time.Now()
+
+			verification := &coredata.FindingVerification{
+				FindingID:         finding.ID,
+				OrganizationID:    finding.OrganizationID,
+				VerifierProfileID: verifier.ID,
+				Result:            req.Result,
+				Notes:             req.Notes,
+				VerifiedAt:        now,
+				CreatedAt:         now,
+			}
+
+			if err := verification.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert finding verification: %w", err)
+			}
+
+			switch req.Result {
+			case coredata.FindingVerificationResultEffective:
+				finding.Status = coredata.FindingStatusClosed
+			case coredata.FindingVerificationResultNotEffective:
+				finding.Status = coredata.FindingStatusInProgress
+			}
+
+			finding.UpdatedAt = now
+
+			if err := finding.Update(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot update finding: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return finding, nil
+}
+
+// GetVerificationsByFindingIDs returns the verifications of the findings,
+// newest first.
+func (s FindingService) GetVerificationsByFindingIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	findingIDs ...gid.GID,
+) (coredata.FindingVerifications, error) {
+	var verifications coredata.FindingVerifications
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return verifications.LoadByFindingIDs(ctx, conn, scope, findingIDs)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load finding verifications: %w", err)
+	}
+
+	return verifications, nil
 }
 
 func (s FindingService) Delete(

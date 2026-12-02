@@ -56,6 +56,15 @@ query FindingView($id: ID!) {
         name
       }
       effectivenessCheck
+      verifications {
+        verifier {
+          id
+          fullName
+        }
+        result
+        notes
+        verifiedAt
+      }
       createdAt
       updatedAt
     }
@@ -87,8 +96,17 @@ type viewResponse struct {
 			Name string `json:"name"`
 		} `json:"risk"`
 		EffectivenessCheck *string `json:"effectivenessCheck"`
-		CreatedAt          string  `json:"createdAt"`
-		UpdatedAt          string  `json:"updatedAt"`
+		Verifications      []struct {
+			Verifier struct {
+				ID       string `json:"id"`
+				FullName string `json:"fullName"`
+			} `json:"verifier"`
+			Result     string `json:"result"`
+			Notes      string `json:"notes"`
+			VerifiedAt string `json:"verifiedAt"`
+		} `json:"verifications"`
+		CreatedAt string `json:"createdAt"`
+		UpdatedAt string `json:"updatedAt"`
 	} `json:"node"`
 }
 
@@ -197,6 +215,19 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(n.CreatedAt))
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Updated:"), cmdutil.FormatTime(n.UpdatedAt))
+
+			if len(n.Verifications) > 0 {
+				_, _ = fmt.Fprintln(out)
+				_, _ = fmt.Fprintf(out, "%s\n", bold.Render("Verifications"))
+
+				for _, v := range n.Verifications {
+					_, _ = fmt.Fprintln(out)
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Result:"), v.Result)
+					_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Verifier:"), v.Verifier.FullName, v.Verifier.ID)
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Verified:"), cmdutil.FormatTime(v.VerifiedAt))
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Notes:"), v.Notes)
+				}
+			}
 
 			return nil
 		},

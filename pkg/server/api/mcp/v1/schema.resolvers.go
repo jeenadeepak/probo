@@ -908,6 +908,10 @@ func (r *Resolver) ListFindingsTool(ctx context.Context, req *mcp.CallToolReques
 			input.Filter.AuditID,
 			input.Filter.Query,
 		)
+
+		if input.Filter.Overdue != nil && *input.Filter.Overdue {
+			findingFilter.WithOverdue()
+		}
 	}
 
 	page, err := prb.Findings.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor, findingFilter)
@@ -12789,5 +12793,47 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 
 	return nil, types.DeleteThirdPartyAgreementOutput{
 		DeletedThirdPartyAgreementID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) VerifyFindingTool(ctx context.Context, req *mcp.CallToolRequest, input *types.VerifyFindingInput) (*mcp.CallToolResult, types.VerifyFindingOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionFindingVerify)
+	if err != nil {
+		return nil, types.VerifyFindingOutput{}, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	finding, err := r.proboSvc.Findings.Verify(
+		ctx,
+		scope,
+		&probo.VerifyFindingRequest{
+			FindingID:  input.ID,
+			IdentityID: identity.ID,
+			Result:     input.Result,
+			Notes:      input.Notes,
+		},
+	)
+	if err != nil {
+		return nil, types.VerifyFindingOutput{}, mcpx.MapError(ctx, r.logger, "cannot verify finding", err)
+	}
+
+	return nil, types.VerifyFindingOutput{
+		Finding: types.NewFinding(finding),
+	}, nil
+}
+func (r *Resolver) ListFindingVerificationsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListFindingVerificationsInput) (*mcp.CallToolResult, types.ListFindingVerificationsOutput, error) {
+	scope, err := r.Authorize(ctx, input.FindingID, probo.ActionFindingGet)
+	if err != nil {
+		return nil, types.ListFindingVerificationsOutput{}, err
+	}
+
+	verifications, err := r.proboSvc.Findings.GetVerificationsByFindingIDs(ctx, scope, input.FindingID)
+	if err != nil {
+		return nil, types.ListFindingVerificationsOutput{}, mcpx.MapError(ctx, r.logger, "cannot list finding verifications", err)
+	}
+
+	return nil, types.ListFindingVerificationsOutput{
+		Verifications: types.NewFindingVerifications(verifications),
 	}, nil
 }

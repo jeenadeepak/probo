@@ -18,7 +18,9 @@
       "allPriorities": "All priorities",
       "allOwners": "All owners",
       "allAudits": "All audits",
-      "loadMoreAudits": "Load more"
+      "loadMoreAudits": "Load more",
+      "allDueDates": "All due dates",
+      "overdue": "Overdue"
     },
     "kinds": {
       "minor_nonconformity": "Minor nonconformity",
@@ -131,6 +133,24 @@
     "errors": {
       "update": "Failed to update finding",
       "riskRequired": "Select the accepted risk"
+    },
+    "verifications": {
+      "title": "Verification",
+      "empty": "Not verified yet",
+      "verify": "Verify corrective action",
+      "help": "Record whether the corrective action worked. Effective closes the finding, not effective moves it back to in progress. The owner of the finding cannot verify it.",
+      "result": "Result",
+      "results": {
+        "effective": "Effective",
+        "notEffective": "Not effective"
+      },
+      "notes": "Notes",
+      "notesPlaceholder": "What did you check, and what did you find?",
+      "cancel": "Cancel",
+      "record": "Record verification",
+      "by": "by {{name}}, {{date}}",
+      "verifyError": "Failed to record the verification",
+      "closedByVerification": "Closed (record an effective verification)"
     }
   },
   "create": {

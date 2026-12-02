@@ -107,3 +107,14 @@ func NewFinding(f *coredata.Finding) *Finding {
 
 	return finding
 }
+
+func NewFindingVerification(v *coredata.FindingVerification) *FindingVerification {
+	return &FindingVerification{
+		Verifier: &Profile{
+			ID: v.VerifierProfileID,
+		},
+		Result:     v.Result,
+		Notes:      v.Notes,
+		VerifiedAt: v.VerifiedAt,
+	}
+}

@@ -960,9 +960,11 @@ func TestFinding_StatusAndPriorityValues(t *testing.T) {
 							} `json:"createFinding"`
 						}
 
+						// An observation takes every status; a nonconformity cannot be
+						// created as CLOSED (see TestFinding_Verify).
 						input := map[string]any{
 							"organizationId": owner.GetOrganizationID().String(),
-							"kind":           "MINOR_NONCONFORMITY",
+							"kind":           "OBSERVATION",
 							"title":          "Access review gap",
 							"ownerId":        profileID,
 							"status":         status,

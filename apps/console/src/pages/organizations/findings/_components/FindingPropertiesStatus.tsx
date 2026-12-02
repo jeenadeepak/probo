@@ -44,6 +44,9 @@ export interface FindingPropertiesStatusProps {
   status: FindingStatus;
   canUpdate: boolean;
   disabled?: boolean;
+  // Disables CLOSED unless the finding is already closed: the finding is
+  // closed by recording an effective verification instead.
+  closeRequiresVerification?: boolean;
   onChange: (status: FindingStatus) => void;
 }
 
@@ -51,6 +54,7 @@ export function FindingPropertiesStatus({
   status,
   canUpdate,
   disabled = false,
+  closeRequiresVerification = false,
   onChange,
 }: FindingPropertiesStatusProps) {
   const { t } = useTranslation("organizations/findings");
@@ -74,10 +78,16 @@ export function FindingPropertiesStatus({
           }}
         >
           {findingStatuses.map(item => (
-            <DropdownRadioItem key={item} value={item}>
+            <DropdownRadioItem
+              key={item}
+              value={item}
+              disabled={closeRequiresVerification && item === "CLOSED" && status !== "CLOSED"}
+            >
               <FindingPropertyOption
                 icon={<StatusIcon status={item} />}
-                label={t(`list.statuses.${item.toLowerCase()}`)}
+                label={closeRequiresVerification && item === "CLOSED" && status !== "CLOSED"
+                  ? t("details.verifications.closedByVerification")
+                  : t(`list.statuses.${item.toLowerCase()}`)}
               />
             </DropdownRadioItem>
           ))}

@@ -4,6 +4,18 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Findings record verifications of their corrective action: who
+  verified it, when, whether it was effective, and notes. An effective
+  verification closes the finding, a not effective one moves it back to
+  in progress, and the owner of the finding cannot verify it. A major or
+  minor nonconformity can no longer be set to closed directly. Reopening
+  a finding keeps its verifications. The findings list and API can
+  filter on overdue findings. The finding page has a Verification
+  section, and GraphQL, MCP, `prb` and n8n expose verifications and the
+  overdue filter
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

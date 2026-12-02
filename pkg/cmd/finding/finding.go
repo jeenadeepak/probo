@@ -28,6 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/finding/list"
 	"go.probo.inc/probo/pkg/cmd/finding/publish"
 	"go.probo.inc/probo/pkg/cmd/finding/update"
+	"go.probo.inc/probo/pkg/cmd/finding/verify"
 	"go.probo.inc/probo/pkg/cmd/finding/view"
 )
 
@@ -43,6 +44,7 @@ func NewCmdFinding(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))
+	cmd.AddCommand(verify.NewCmdVerify(f))
 
 	return cmd
 }

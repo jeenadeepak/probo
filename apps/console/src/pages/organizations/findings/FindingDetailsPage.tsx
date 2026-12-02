@@ -39,6 +39,7 @@ import { FindingNarrativeSection } from "./_components/FindingNarrativeSection";
 import { FindingPropertiesSection } from "./_components/FindingPropertiesSection";
 import { FindingTasksSection } from "./_components/FindingTasksSection";
 import { FindingTitleField } from "./_components/FindingTitleField";
+import { FindingVerificationsSection } from "./_components/FindingVerificationsSection";
 import { findingsPage } from "./_components/variants";
 import { useUpdateFinding } from "./_lib/useUpdateFinding";
 
@@ -56,6 +57,7 @@ export const findingDetailsPageFragment = graphql`
     ...FindingNarrativeSection_finding
     ...FindingTasksSection_finding
     ...FindingAuditsSection_finding
+    ...FindingVerificationsSection_finding
   }
 `;
 
@@ -134,6 +136,7 @@ export function FindingDetailsPage({ queryRef }: FindingDetailsPageProps) {
         properties={(
           <div className={side()}>
             <FindingPropertiesSection findingKey={finding} />
+            <FindingVerificationsSection findingKey={finding} />
             <FindingTasksSection findingKey={finding} />
             <FindingAuditsSection findingKey={finding} />
           </div>

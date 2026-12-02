@@ -4,6 +4,12 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Finding Verify records a verification of the corrective action of a
+  finding, Finding Get returns the verifications, and Finding Get Many
+  takes an Overdue filter
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

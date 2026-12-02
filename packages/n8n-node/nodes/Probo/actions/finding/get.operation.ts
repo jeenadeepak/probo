@@ -60,6 +60,15 @@ export async function execute(
 					status
 					priority
 					effectivenessCheck
+					verifications {
+						verifier {
+							id
+							fullName
+						}
+						result
+						notes
+						verifiedAt
+					}
 					createdAt
 					updatedAt
 				}

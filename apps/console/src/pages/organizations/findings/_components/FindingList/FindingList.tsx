@@ -57,6 +57,7 @@ export const findingListFragment = graphql`
     priority: { type: "FindingPriority", defaultValue: null }
     ownerId: { type: "ID", defaultValue: null }
     auditId: { type: "ID", defaultValue: null }
+    overdue: { type: "Boolean", defaultValue: null }
   ) {
     canCreateFinding: permission(action: "core:finding:create")
     findings(
@@ -71,6 +72,7 @@ export const findingListFragment = graphql`
         priority: $priority
         ownerId: $ownerId
         auditId: $auditId
+        overdue: $overdue
       }
     ) @required(action: THROW) {
       totalCount

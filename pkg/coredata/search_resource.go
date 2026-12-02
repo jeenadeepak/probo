@@ -261,7 +261,7 @@ func LockID(
 ) error {
 	switch table {
 	case "risks", "third_parties", "evidences", "business_functions", "tags",
-		"risk_analyses":
+		"risk_analyses", "findings":
 	default:
 		return fmt.Errorf("cannot lock table %s", table)
 	}

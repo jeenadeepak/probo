@@ -54,6 +54,12 @@ export function isFindingPriority(value: string | null): value is FindingPriorit
   return value != null && (findingPriorities as readonly string[]).includes(value);
 }
 
+// Major and minor nonconformities are closed by an effective verification of
+// their corrective action, not by setting the status.
+export function findingCloseRequiresVerification(kind: string) {
+  return kind === "MAJOR_NONCONFORMITY" || kind === "MINOR_NONCONFORMITY";
+}
+
 export function findingKindKey(kind: string) {
   return kind.toLowerCase();
 }

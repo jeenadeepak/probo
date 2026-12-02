@@ -68,3 +68,18 @@ func NewListFindingsOutput(findingPage *page.Page[*coredata.Finding, coredata.Fi
 		Findings:   findings,
 	}
 }
+
+func NewFindingVerifications(verifications coredata.FindingVerifications) []*FindingVerification {
+	result := make([]*FindingVerification, 0, len(verifications))
+	for _, v := range verifications {
+		result = append(result, &FindingVerification{
+			FindingID:  v.FindingID,
+			VerifierID: v.VerifierProfileID,
+			Result:     v.Result,
+			Notes:      v.Notes,
+			VerifiedAt: v.VerifiedAt,
+		})
+	}
+
+	return result
+}

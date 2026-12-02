@@ -76,6 +76,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagKind     string
 		flagAudit    string
 		flagQuery    string
+		flagOverdue  bool
 		flagOutput   *string
 	)
 
@@ -93,7 +94,10 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
   prb finding ls --org <organization-id> --audit <audit-id>
 
   # Search by title or reference ID
-  prb finding ls --org <organization-id> --query FND-001`,
+  prb finding ls --org <organization-id> --query FND-001
+
+  # List findings past their due date that are still open or in progress
+  prb finding ls --org <organization-id> --overdue`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateOutputFlag(flagOutput); err != nil {
@@ -145,6 +149,10 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 
 			if flagQuery != "" {
 				filter["query"] = flagQuery
+			}
+
+			if flagOverdue {
+				filter["overdue"] = true
 			}
 
 			if len(filter) > 0 {
@@ -202,6 +210,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagKind, "kind", "", "Filter by kind (MINOR_NONCONFORMITY, MAJOR_NONCONFORMITY, OBSERVATION, EXCEPTION)")
 	cmd.Flags().StringVar(&flagAudit, "audit", "", "Filter by audit ID")
 	cmd.Flags().StringVarP(&flagQuery, "query", "q", "", "Search findings by title or reference ID")
+	cmd.Flags().BoolVar(&flagOverdue, "overdue", false, "Only list findings past their due date that are still OPEN or IN_PROGRESS")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 
 	return cmd

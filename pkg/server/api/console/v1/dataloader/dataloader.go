@@ -158,6 +158,7 @@ type (
 		Audit                                      *dataloadgen.Loader[gid.GID, *coredata.Audit]
 		Authorize                                  *dataloadgen.Loader[AuthorizeKey, AuthorizeResult]
 		DocumentCommentsByThread                   *dataloadgen.Loader[gid.GID, []*coredata.DocumentComment]
+		FindingVerificationsByFinding              *dataloadgen.Loader[gid.GID, []*coredata.FindingVerification]
 		DocumentSuggestion                         *dataloadgen.Loader[gid.GID, *coredata.DocumentSuggestion]
 		DocumentCommentThreadBySuggestion          *dataloadgen.Loader[gid.GID, *coredata.DocumentCommentThread]
 	}
@@ -255,6 +256,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 			dataloadgen.WithoutCache(),
 		),
 		DocumentCommentsByThread:          dataloadgen.NewMappedLoader(f.fetchDocumentCommentsByThread),
+		FindingVerificationsByFinding:     dataloadgen.NewMappedLoader(f.fetchFindingVerificationsByFinding),
 		DocumentSuggestion:                dataloadgen.NewMappedLoader(f.fetchDocumentSuggestions),
 		DocumentCommentThreadBySuggestion: dataloadgen.NewMappedLoader(f.fetchDocumentCommentThreadsBySuggestion),
 	}
@@ -346,6 +348,33 @@ func (f *batchFetcher) fetchCurrentPublishedDocumentVersions(
 
 		for _, version := range versions {
 			result[version.DocumentID] = version
+		}
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchFindingVerificationsByFinding(
+	ctx context.Context,
+	keys []gid.GID,
+) (map[gid.GID][]*coredata.FindingVerification, error) {
+	result := make(map[gid.GID][]*coredata.FindingVerification, len(keys))
+	for _, key := range keys {
+		result[key] = []*coredata.FindingVerification{}
+	}
+
+	for tenantID, findingIDs := range gidKeysByTenant(keys) {
+		verifications, err := f.probo.Findings.GetVerificationsByFindingIDs(
+			ctx,
+			scopeFromContext(ctx, tenantID),
+			findingIDs...,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load finding verifications: %w", err)
+		}
+
+		for _, verification := range verifications {
+			result[verification.FindingID] = append(result[verification.FindingID], verification)
 		}
 	}
 

@@ -657,6 +657,9 @@ func (r *taskResolver) Findings(ctx context.Context, obj *types.Task, first *int
 	}
 
 	findingFilter := coredata.NewFindingFilter(kind, status, priority, ownerID, auditID, query)
+	if filter != nil && filter.Overdue != nil && *filter.Overdue {
+		findingFilter.WithOverdue()
+	}
 
 	findingPage, err := r.probo.Findings.ListForTaskID(ctx, scope, obj.ID, cursor, findingFilter)
 	if err != nil {

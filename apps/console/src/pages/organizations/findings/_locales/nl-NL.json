@@ -18,7 +18,9 @@
       "allPriorities": "Alle prioriteiten",
       "allOwners": "Alle eigenaren",
       "allAudits": "Alle audits",
-      "loadMoreAudits": "Meer laden"
+      "loadMoreAudits": "Meer laden",
+      "allDueDates": "Alle vervaldatums",
+      "overdue": "Te laat"
     },
     "kinds": {
       "minor_nonconformity": "Kleine non-conformiteit",
@@ -131,6 +133,24 @@
     "errors": {
       "update": "Bevinding bijwerken mislukt",
       "riskRequired": "Selecteer het geaccepteerde risico"
+    },
+    "verifications": {
+      "title": "Verificatie",
+      "empty": "Nog niet geverifieerd",
+      "verify": "Corrigerende maatregel verifiëren",
+      "help": "Leg vast of de corrigerende maatregel heeft gewerkt. Effectief sluit de bevinding, niet effectief zet haar terug op in behandeling. De eigenaar van de bevinding kan haar niet verifiëren.",
+      "result": "Resultaat",
+      "results": {
+        "effective": "Effectief",
+        "notEffective": "Niet effectief"
+      },
+      "notes": "Notities",
+      "notesPlaceholder": "Wat heeft u gecontroleerd en wat heeft u vastgesteld?",
+      "cancel": "Annuleren",
+      "record": "Verificatie vastleggen",
+      "by": "door {{name}}, {{date}}",
+      "verifyError": "Vastleggen van de verificatie is mislukt",
+      "closedByVerification": "Gesloten (leg een effectieve verificatie vast)"
     }
   },
   "create": {

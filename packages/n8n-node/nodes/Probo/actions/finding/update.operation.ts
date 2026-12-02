@@ -172,7 +172,7 @@ export const description: INodeProperties[] = [
 					},
 				],
 				default: '',
-				description: 'The status of the finding',
+				description: 'The status of the finding. Use the Verify operation to close a major or minor nonconformity.',
 			},
 			{
 				displayName: 'Title',

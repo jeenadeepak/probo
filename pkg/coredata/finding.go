@@ -626,6 +626,7 @@ WITH f AS (
 		fi.status,
 		fi.priority,
 		fi.owner_id,
+		fi.due_date,
 		fi.search_vector
 	FROM
 		findings fi
@@ -762,6 +763,7 @@ WITH f AS (
 		fi.status,
 		fi.priority,
 		fi.owner_id,
+		fi.due_date,
 		fi.search_vector
 	FROM
 		findings fi

@@ -4,6 +4,13 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `finding verify` records a verification of the corrective action of a
+  finding, `finding view` shows the verifications, and `finding list
+  --overdue` lists the findings past their due date that are still open
+  or in progress
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

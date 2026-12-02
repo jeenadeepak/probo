@@ -220,6 +220,7 @@ const (
 	ActionFindingTaskMappingCreate  = "core:finding:create-task-mapping"
 	ActionFindingTaskMappingDelete  = "core:finding:delete-task-mapping"
 	ActionFindingPublish            = "core:finding:publish"
+	ActionFindingVerify             = "core:finding:verify"
 
 	// Obligation actions
 	ActionObligationGet     = "core:obligation:get"

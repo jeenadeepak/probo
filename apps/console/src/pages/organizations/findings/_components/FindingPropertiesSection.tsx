@@ -26,6 +26,7 @@ import type { FindingPropertiesSection_finding$key } from "#/__generated__/core/
 import type { useUpdateFindingMutation$variables } from "#/__generated__/core/useUpdateFindingMutation.graphql";
 
 import {
+  findingCloseRequiresVerification,
   findingDueIsOverdue,
   isFindingPriority,
   isFindingStatus,
@@ -92,6 +93,7 @@ export function FindingPropertiesSection({ findingKey }: FindingPropertiesSectio
         status={finding.status}
         canUpdate={canUpdate}
         disabled={disabled}
+        closeRequiresVerification={findingCloseRequiresVerification(finding.kind)}
         onChange={(status) => {
           if (!isFindingStatus(status)) {
             return;

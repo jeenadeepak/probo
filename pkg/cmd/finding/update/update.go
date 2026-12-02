@@ -225,7 +225,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagCorrectiveAction, "corrective-action", "", "Corrective action")
 	cmd.Flags().StringVar(&flagOwnerID, "owner-id", "", "Owner profile ID")
 	cmd.Flags().StringVar(&flagDueDate, "due-date", "", "Due date (RFC3339)")
-	cmd.Flags().StringVar(&flagStatus, "status", "", "Status: OPEN, IN_PROGRESS, CLOSED, RISK_ACCEPTED, MITIGATED, FALSE_POSITIVE")
+	cmd.Flags().StringVar(&flagStatus, "status", "", "Status: OPEN, IN_PROGRESS, CLOSED, RISK_ACCEPTED, MITIGATED, FALSE_POSITIVE (close a major or minor nonconformity with prb finding verify)")
 	cmd.Flags().StringVar(&flagPriority, "priority", "", "Priority: LOW, MEDIUM, HIGH")
 	cmd.Flags().StringVar(&flagRiskID, "risk-id", "", "Associated risk ID")
 	cmd.Flags().StringVar(&flagEffectivenessChk, "effectiveness-check", "", "Effectiveness check")

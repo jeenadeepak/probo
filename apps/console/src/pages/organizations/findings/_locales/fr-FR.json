@@ -18,7 +18,9 @@
       "allPriorities": "Toutes les priorités",
       "allOwners": "Tous les propriétaires",
       "allAudits": "Tous les audits",
-      "loadMoreAudits": "Charger plus"
+      "loadMoreAudits": "Charger plus",
+      "allDueDates": "Toutes les échéances",
+      "overdue": "En retard"
     },
     "kinds": {
       "minor_nonconformity": "Non-conformité mineure",
@@ -131,6 +133,24 @@
     "errors": {
       "update": "Échec de la mise à jour du constat",
       "riskRequired": "Sélectionnez le risque accepté"
+    },
+    "verifications": {
+      "title": "Vérification",
+      "empty": "Pas encore vérifié",
+      "verify": "Vérifier l’action corrective",
+      "help": "Indiquez si l’action corrective a fonctionné. Efficace ferme le constat, non efficace le remet en cours. Le propriétaire du constat ne peut pas le vérifier.",
+      "result": "Résultat",
+      "results": {
+        "effective": "Efficace",
+        "notEffective": "Non efficace"
+      },
+      "notes": "Notes",
+      "notesPlaceholder": "Qu’avez-vous vérifié et qu’avez-vous constaté ?",
+      "cancel": "Annuler",
+      "record": "Enregistrer la vérification",
+      "by": "par {{name}}, {{date}}",
+      "verifyError": "Échec de l’enregistrement de la vérification",
+      "closedByVerification": "Fermé (enregistrez une vérification efficace)"
     }
   },
   "create": {

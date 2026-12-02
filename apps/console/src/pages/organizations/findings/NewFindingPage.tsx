@@ -46,6 +46,7 @@ import { FindingPropertiesRisk } from "./_components/FindingPropertiesRisk";
 import { FindingPropertiesStatus } from "./_components/FindingPropertiesStatus";
 import { findingsPage, findingTitleField } from "./_components/variants";
 import {
+  findingCloseRequiresVerification,
   findingDueIsOverdue,
   type FindingKind,
   type FindingPriority,
@@ -241,12 +242,18 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
               kind={kind}
               canUpdate
               disabled={isCreating}
-              onChange={setKind}
+              onChange={(next) => {
+                setKind(next);
+                if (status === "CLOSED" && findingCloseRequiresVerification(next)) {
+                  setStatus("OPEN");
+                }
+              }}
             />
             <FindingPropertiesStatus
               status={status}
               canUpdate
               disabled={isCreating}
+              closeRequiresVerification={findingCloseRequiresVerification(kind)}
               onChange={(next) => {
                 setStatus(next);
                 if (next !== "RISK_ACCEPTED") {

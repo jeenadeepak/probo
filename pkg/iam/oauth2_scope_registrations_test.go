@@ -91,6 +91,15 @@ func TestRegisteredOAuth2ScopeRegistries_ITAMDeviceDelete(t *testing.T) {
 	assert.True(t, reg.Allows(coredata.OAuth2Scopes{itam.ScopeV1ITAMRead}, itam.ActionDeviceGet))
 }
 
+func TestRegisteredOAuth2ScopeRegistries_FindingVerifyOnAuditWrite(t *testing.T) {
+	t.Parallel()
+
+	reg := allRegisteredOAuth2ScopeRegistries()
+
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Audit}, probo.ActionFindingVerify))
+	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1AuditRead}, probo.ActionFindingVerify))
+}
+
 func TestRegisteredOAuth2ScopeRegistries_EvidenceOnControlNotTask(t *testing.T) {
 	t.Parallel()
 

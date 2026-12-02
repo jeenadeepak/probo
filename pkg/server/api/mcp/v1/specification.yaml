@@ -4426,6 +4426,13 @@ components:
         - HIGH
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.FindingPriority
 
+    FindingVerificationResult:
+      type: string
+      enum:
+        - EFFECTIVE
+        - NOT_EFFECTIVE
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.FindingVerificationResult
+
     FindingOrderField:
       type: string
       enum:
@@ -4593,6 +4600,11 @@ components:
                 - type: string
                 - type: "null"
               description: Search findings by title or reference ID. Defaults to null which returns every finding.
+            overdue:
+              anyOf:
+                - type: boolean
+                - type: "null"
+              description: When true, only findings past their due date that are still OPEN or IN_PROGRESS. Defaults to null which returns every finding.
 
     ListFindingsOutput:
       type: object
@@ -4767,6 +4779,78 @@ components:
       properties:
         finding:
           $ref: "#/components/schemas/Finding"
+
+    FindingVerification:
+      type: object
+      description: A check of the effectiveness of the corrective action of a finding.
+      required:
+        - finding_id
+        - verifier_id
+        - result
+        - notes
+        - verified_at
+      properties:
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+        verifier_id:
+          $ref: "#/components/schemas/GID"
+          description: Profile ID of the verifier
+        result:
+          $ref: "#/components/schemas/FindingVerificationResult"
+          description: Whether the corrective action was effective
+        notes:
+          type: string
+          description: What was checked and what was found
+        verified_at:
+          type: string
+          format: date-time
+          description: When the verification was recorded
+
+    VerifyFindingInput:
+      type: object
+      required:
+        - id
+        - result
+        - notes
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID. The finding must not be CLOSED, RISK_ACCEPTED or FALSE_POSITIVE, and its owner cannot verify it.
+        result:
+          $ref: "#/components/schemas/FindingVerificationResult"
+          description: EFFECTIVE closes the finding; NOT_EFFECTIVE moves it back to IN_PROGRESS.
+        notes:
+          type: string
+          description: What was checked and what was found
+
+    VerifyFindingOutput:
+      type: object
+      required:
+        - finding
+      properties:
+        finding:
+          $ref: "#/components/schemas/Finding"
+
+    ListFindingVerificationsInput:
+      type: object
+      required:
+        - finding_id
+      properties:
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+
+    ListFindingVerificationsOutput:
+      type: object
+      required:
+        - verifications
+      properties:
+        verifications:
+          type: array
+          description: Verifications of the finding, newest first
+          items:
+            $ref: "#/components/schemas/FindingVerification"
 
     DeleteFindingInput:
       type: object
@@ -20986,7 +21070,7 @@ tools:
       $ref: "#/components/schemas/AddFindingOutput"
   - name: updateFinding
     title: Update Finding
-    description: Update an existing finding
+    description: Update an existing finding. A major or minor nonconformity cannot be set to CLOSED; use verifyFinding with an EFFECTIVE result instead.
     hints:
       readonly: false
       destructive: false
@@ -20996,6 +21080,30 @@ tools:
       $ref: "#/components/schemas/UpdateFindingInput"
     outputSchema:
       $ref: "#/components/schemas/UpdateFindingOutput"
+  - name: verifyFinding
+    title: Verify Finding
+    description: Record your verification of the corrective action of a finding. EFFECTIVE closes the finding and NOT_EFFECTIVE moves it back to IN_PROGRESS. The finding owner cannot verify it.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/VerifyFindingInput"
+    outputSchema:
+      $ref: "#/components/schemas/VerifyFindingOutput"
+  - name: listFindingVerifications
+    title: List Finding Verifications
+    description: List the verifications of the corrective action of a finding, newest first
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListFindingVerificationsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListFindingVerificationsOutput"
   - name: deleteFinding
     title: Delete Finding
     description: Delete a finding

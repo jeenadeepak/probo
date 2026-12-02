@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
+	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -246,6 +247,9 @@ func (r *auditResolver) Findings(ctx context.Context, obj *types.Audit, first *i
 	}
 
 	findingFilter := coredata.NewFindingFilter(kind, status, priority, ownerID, auditID, query)
+	if filter != nil && filter.Overdue != nil && *filter.Overdue {
+		findingFilter.WithOverdue()
+	}
 
 	p, err := r.probo.Findings.ListForAuditID(ctx, scope, obj.ID, cursor, findingFilter)
 	if err != nil {
@@ -432,6 +436,27 @@ func (r *findingResolver) Risk(ctx context.Context, obj *types.Finding) (*types.
 	return types.NewRisk(risk), nil
 }
 
+// Verifications is the resolver for the verifications field.
+func (r *findingResolver) Verifications(ctx context.Context, obj *types.Finding) ([]*types.FindingVerification, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionFindingGet); err != nil {
+		return nil, err
+	}
+
+	verifications, err := dataloader.FromContext(ctx).FindingVerificationsByFinding.Load(ctx, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load finding verifications", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	result := make([]*types.FindingVerification, 0, len(verifications))
+	for _, verification := range verifications {
+		result = append(result, types.NewFindingVerification(verification))
+	}
+
+	return result, nil
+}
+
 // Tasks is the resolver for the tasks field.
 func (r *findingResolver) Tasks(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
@@ -506,6 +531,9 @@ func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.F
 	}
 
 	findingFilter := coredata.NewFindingFilter(kind, status, priority, ownerID, auditID, query)
+	if obj.Filter != nil && obj.Filter.Overdue != nil && *obj.Filter.Overdue {
+		findingFilter.WithOverdue()
+	}
 
 	switch obj.Resolver.(type) {
 	case *organizationResolver:
@@ -537,6 +565,26 @@ func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.F
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
 
 	return 0, gqlx.Internal(ctx)
+}
+
+// Verifier is the resolver for the verifier field.
+func (r *findingVerificationResolver) Verifier(ctx context.Context, obj *types.FindingVerification) (*types.Profile, error) {
+	if _, err := r.authorize(ctx, obj.Verifier.ID, iam.ActionMembershipProfileGet); err != nil {
+		return nil, err
+	}
+
+	verifier, err := dataloader.FromContext(ctx).Profile.Load(ctx, obj.Verifier.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get finding verifier", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewProfile(verifier), nil
 }
 
 // CreateAudit is the resolver for the createAudit field.
@@ -891,6 +939,34 @@ func (r *mutationResolver) DeleteFindingTaskMapping(ctx context.Context, input t
 	}, nil
 }
 
+// VerifyFinding is the resolver for the verifyFinding field.
+func (r *mutationResolver) VerifyFinding(ctx context.Context, input types.VerifyFindingInput) (*types.VerifyFindingPayload, error) {
+	scope, err := r.authorize(ctx, input.FindingID, probo.ActionFindingVerify)
+	if err != nil {
+		return nil, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	finding, err := r.probo.Findings.Verify(
+		ctx,
+		scope,
+		&probo.VerifyFindingRequest{
+			FindingID:  input.FindingID,
+			IdentityID: identity.ID,
+			Result:     input.Result,
+			Notes:      input.Notes,
+		},
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot verify finding", err)
+	}
+
+	return &types.VerifyFindingPayload{
+		Finding: types.NewFinding(finding),
+	}, nil
+}
+
 // CreateAuditFrameworkMapping is the resolver for the createAuditFrameworkMapping field.
 func (r *mutationResolver) CreateAuditFrameworkMapping(ctx context.Context, input types.CreateAuditFrameworkMappingInput) (*types.CreateAuditFrameworkMappingPayload, error) {
 	scope, err := r.authorize(ctx, input.AuditID, probo.ActionAuditFrameworkMappingCreate)
@@ -1011,9 +1087,15 @@ func (r *Resolver) FindingConnection() schema.FindingConnectionResolver {
 	return &findingConnectionResolver{r}
 }
 
+// FindingVerification returns schema.FindingVerificationResolver implementation.
+func (r *Resolver) FindingVerification() schema.FindingVerificationResolver {
+	return &findingVerificationResolver{r}
+}
+
 type (
-	auditResolver             struct{ *Resolver }
-	auditConnectionResolver   struct{ *Resolver }
-	findingResolver           struct{ *Resolver }
-	findingConnectionResolver struct{ *Resolver }
+	auditResolver               struct{ *Resolver }
+	auditConnectionResolver     struct{ *Resolver }
+	findingResolver             struct{ *Resolver }
+	findingConnectionResolver   struct{ *Resolver }
+	findingVerificationResolver struct{ *Resolver }
 )

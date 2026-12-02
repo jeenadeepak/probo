@@ -33,6 +33,7 @@ type (
 		ownerID  *gid.GID
 		auditID  *gid.GID
 		query    *string
+		overdue  bool
 	}
 )
 
@@ -54,6 +55,14 @@ func NewFindingFilter(
 	}
 }
 
+// WithOverdue keeps only the findings past their due date that are still
+// OPEN or IN_PROGRESS, as the console marks them overdue.
+func (f *FindingFilter) WithOverdue() *FindingFilter {
+	f.overdue = true
+
+	return f
+}
+
 func (f *FindingFilter) SQLArguments() pgx.StrictNamedArgs {
 	args := pgx.StrictNamedArgs{
 		"has_kind_filter":     false,
@@ -67,6 +76,7 @@ func (f *FindingFilter) SQLArguments() pgx.StrictNamedArgs {
 		"has_audit_filter":    false,
 		"filter_audit_id":     nil,
 		"query":               f.query,
+		"filter_overdue":      f.overdue,
 	}
 
 	if f.kind != nil {
@@ -137,6 +147,13 @@ func (f *FindingFilter) SQLFragment() string {
                 WHERE audit_id = @filter_audit_id::text
             )
         ELSE TRUE
+    END
+    AND
+    CASE
+        WHEN @filter_overdue::boolean = false THEN TRUE
+        ELSE
+            due_date < date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+            AND status IN ('OPEN', 'IN_PROGRESS')
     END
     AND
     CASE

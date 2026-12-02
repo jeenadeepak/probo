@@ -67,6 +67,7 @@ export const findingsPageQuery = graphql`
     $priority: FindingPriority
     $ownerId: ID
     $auditId: ID
+    $overdue: Boolean
   ) {
     organization: node(id: $organizationId) @required(action: THROW) {
       __typename
@@ -91,6 +92,7 @@ export const findingsPageQuery = graphql`
             priority: $priority
             ownerId: $ownerId
             auditId: $auditId
+            overdue: $overdue
           }
         ) {
           totalCount
@@ -106,6 +108,7 @@ export const findingsPageQuery = graphql`
             priority: $priority
             ownerId: $ownerId
             auditId: $auditId
+            overdue: $overdue
           )
       }
     }
@@ -285,6 +288,24 @@ export function FindingsPage({ queryRef }: FindingsPageProps) {
               value={filters.auditId}
               onChange={filters.setAuditId}
             />
+          </div>
+          <div className={filter()}>
+            <Select<string | null>
+              value={filters.overdue ? "overdue" : null}
+              onValueChange={(value) => {
+                filters.setOverdue(value === "overdue");
+              }}
+            >
+              <SelectTrigger size={2} placeholder={t("list.filters.allDueDates")} aria-label={t("list.columns.due")}>
+                {(value: string | null) => value == null
+                  ? t("list.filters.allDueDates")
+                  : t("list.filters.overdue")}
+              </SelectTrigger>
+              <SelectPopup align="end">
+                <SelectItem value={null}>{t("list.filters.allDueDates")}</SelectItem>
+                <SelectItem value="overdue">{t("list.filters.overdue")}</SelectItem>
+              </SelectPopup>
+            </Select>
           </div>
         </div>
         <FindingList
