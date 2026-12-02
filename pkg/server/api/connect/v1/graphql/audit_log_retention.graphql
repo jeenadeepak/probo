@@ -1,0 +1,108 @@
+enum AuditLogRetentionMode
+  @goModel(
+    model: "go.probo.inc/probo/pkg/coredata.AuditLogRetentionMode"
+  ) {
+  SERVER_DEFAULT
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogRetentionModeServerDefault"
+    )
+  KEEP_ALL
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogRetentionModeKeepAll"
+    )
+  DELETE_AFTER
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogRetentionModeDeleteAfter"
+    )
+}
+
+"""
+How long an organization keeps its audit log entries.
+"""
+type AuditLogRetention {
+  "The organization's choice. SERVER_DEFAULT until someone changes it."
+  mode: AuditLogRetentionMode!
+  "The period chosen with DELETE_AFTER, in days."
+  retentionDays: Int
+  """
+  How long entries are kept once the server default and maximum apply, in
+  whole days. Null when no entry is deleted.
+  """
+  effectiveRetentionDays: Int
+  """
+  The server default for organizations that keep SERVER_DEFAULT, in whole
+  days. Null when the server keeps all of their entries.
+  """
+  serverDefaultRetentionDays: Int
+  """
+  The longest this server keeps any entry, in whole days, whatever the
+  organization chose. Null when there is no maximum. With a maximum,
+  KEEP_ALL cannot be chosen.
+  """
+  maxRetentionDays: Int
+  "The shortest period DELETE_AFTER accepts, in days."
+  minRetentionDays: Int!
+  "The longest period DELETE_AFTER accepts, in days. Longer is KEEP_ALL."
+  maxSelectableRetentionDays: Int!
+  """
+  Entries recorded before this instant are deleted at the next run. Null
+  when no entry is deleted.
+  """
+  cutoff: Datetime
+  "Entries recorded before cutoff that are still in the log."
+  expiredEntryCount: Int!
+  "The latest run that deleted entries of this organization."
+  lastPurge: AuditLogPurge
+  "When the setting last changed. Null while it was never changed."
+  updatedAt: Datetime
+  updatedBy: Profile @goField(forceResolver: true)
+}
+
+"""
+A run that deleted expired audit log entries. Each run that deletes entries
+also records an audit log entry with the action iam:audit-log:purge.
+"""
+type AuditLogPurge {
+  "The iam:audit-log:purge entry of the run."
+  entryId: ID!
+  ranAt: Datetime!
+  "The run deleted the entries recorded before this instant."
+  cutoff: Datetime!
+  deletedCount: Int!
+}
+
+"""
+What a retention choice would delete at the next run.
+"""
+type AuditLogRetentionPreview {
+  """
+  How long entries would be kept, in whole days. Null when no entry would
+  be deleted.
+  """
+  effectiveRetentionDays: Int
+  "Entries recorded before this instant would be deleted. Null when none would be."
+  cutoff: Datetime
+  "Entries recorded before cutoff that are still in the log."
+  entryCount: Int!
+}
+
+extend type Mutation {
+  updateAuditLogRetention(
+    input: UpdateAuditLogRetentionInput!
+  ): UpdateAuditLogRetentionPayload @authentication(required: PRESENT)
+}
+
+input UpdateAuditLogRetentionInput {
+  organizationId: ID!
+  mode: AuditLogRetentionMode!
+  """
+  Required with DELETE_AFTER, between minRetentionDays and
+  maxSelectableRetentionDays. Must be empty with the other modes.
+  """
+  retentionDays: Int
+}
+
+type UpdateAuditLogRetentionPayload {
+  organization: Organization!
+  auditLogRetention: AuditLogRetention!
+}

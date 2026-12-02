@@ -5,6 +5,10 @@ this file.
 
 ## Unreleased
 
+### Changed
+
+- `using-prb` mentions audit log retention under the `audit-log` group
+
 ## [0.7.0] - 2026-11-23
 
 ### Added

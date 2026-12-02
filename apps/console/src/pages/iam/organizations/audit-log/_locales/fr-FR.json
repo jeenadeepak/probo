@@ -2,6 +2,7 @@
   "auditLogPage": {
     "title": "Journal d’audit",
     "description": "Décisions d’autorisation enregistrées pour cet espace, y compris les lectures.",
+    "retention": "Conservation",
     "empty": {
       "title": "Aucune entrée dans le journal d’audit pour le moment",
       "description": "Les contrôles d’autorisation apparaissent ici au fur et à mesure.",

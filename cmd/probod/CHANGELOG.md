@@ -4,6 +4,34 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Audit log retention per organization. Settings > Audit log >
+  Retention shows how long entries are kept, how many the next run
+  deletes and the last run that deleted entries. Owners can keep the
+  server setting, keep all entries, or delete entries older than 30 to
+  3,650 days. Before a change deletes more entries, the console shows
+  how many and from which date, and asks for confirmation. New
+  `iam:audit-log-retention:get` (owners and admins) and
+  `iam:audit-log-retention:update` (owners) actions; Connect GraphQL
+  `Organization.auditLogRetention`, `auditLogRetentionPreview` and
+  `updateAuditLogRetention`, and MCP `getAuditLogRetention`,
+  `previewAuditLogRetention` and `updateAuditLogRetention`
+- `PROBOD_AUDIT_LOG_KEEP_ALL` keeps every entry of organizations that
+  keep the server setting, and `PROBOD_AUDIT_LOG_MAX_RETENTION` (seconds)
+  caps how long any organization keeps its entries
+
+### Changed
+
+- The audit log retention worker deletes each organization's entries
+  with that organization's window, through the organization and time
+  index, and records one `iam:audit-log:purge` entry (actor `SYSTEM`)
+  with the cutoff and the count in each organization it deleted entries
+  from, in the same transaction. Cutoffs are aligned to the run
+  interval, so replicas that run within the same interval share the
+  cutoff and only the first one deletes. With no setting, entries are
+  still deleted after 90 days
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

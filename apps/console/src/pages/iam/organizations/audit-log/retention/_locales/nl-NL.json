@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Bewaartermijn van het auditlogboek",
+    "description": "Kies hoelang deze organisatie de vermeldingen in haar auditlogboek bewaart. Verwijderde vermeldingen kunnen niet worden hersteld.",
+    "back": "Auditlogboek",
+    "notFound": "Organisatie niet gevonden"
+  },
+  "form": {
+    "title": "Bewaartermijn",
+    "description": "Vermeldingen die ouder zijn dan de termijn worden bij de volgende run verwijderd. Elke run die vermeldingen verwijdert, legt een iam:audit-log:purge-vermelding vast met de grensdatum en het aantal vermeldingen.",
+    "fields": {
+      "choice": "Vermeldingen bewaren",
+      "days": "Dagen"
+    },
+    "period": {
+      "days_one": "{{formatted}} dag",
+      "days_other": "{{formatted}} dagen",
+      "years_one": "{{count}} jaar",
+      "years_other": "{{count}} jaar"
+    },
+    "choices": {
+      "serverDefault": "Serverinstelling ({{period}})",
+      "serverDefaultKeepAll": "Serverinstelling (alle vermeldingen bewaren)",
+      "keepAll": "Alle vermeldingen bewaren",
+      "deleteAfter": "Verwijderen na {{period}}",
+      "custom": "Verwijderen na een aantal dagen"
+    },
+    "facts": {
+      "keepAll": "Er wordt geen vermelding verwijderd.",
+      "window": "Vermeldingen worden {{period}} bewaard.",
+      "dueNone": "Er is geen vermelding van vóór {{date}} meer te verwijderen.",
+      "due_one": "De volgende run verwijdert {{formatted}} vermelding van vóór {{date}}.",
+      "due_other": "De volgende run verwijdert {{formatted}} vermeldingen van vóór {{date}}.",
+      "maximum": "Deze server bewaart vermeldingen hoogstens {{period}}, ongeacht de instelling.",
+      "lastPurge_one": "De laatste run, op {{date}}, verwijderde {{formatted}} vermelding van vóór {{cutoff}}.",
+      "lastPurge_other": "De laatste run, op {{date}}, verwijderde {{formatted}} vermeldingen van vóór {{cutoff}}.",
+      "changedAt": "Gewijzigd op {{date}}",
+      "changedBy": "Gewijzigd op {{date}} door {{name}}"
+    },
+    "warning_one": "Opslaan verwijdert bij de volgende run {{formatted}} vermelding van vóór {{date}}. Exporteer deze eerst als u ze nodig hebt.",
+    "warning_other": "Opslaan verwijdert bij de volgende run {{formatted}} vermeldingen van vóór {{date}}. Exporteer ze eerst als u ze nodig hebt.",
+    "footer": {
+      "audited": "Wijzigingen worden vastgelegd in het auditlogboek.",
+      "ownersOnly": "Alleen eigenaren kunnen de bewaartermijn wijzigen."
+    },
+    "actions": {
+      "save": "Opslaan"
+    },
+    "messages": {
+      "saved": "Bewaartermijn van het auditlogboek opgeslagen"
+    },
+    "errors": {
+      "save": "Kan de bewaartermijn van het auditlogboek niet opslaan",
+      "days": "Voer een geheel aantal dagen in van {{min}} tot {{max}}."
+    },
+    "confirm": {
+      "title_one": "{{formatted}} vermelding uit het auditlogboek verwijderen?",
+      "title_other": "{{formatted}} vermeldingen uit het auditlogboek verwijderen?",
+      "titleUnknown": "Oudere vermeldingen uit het auditlogboek verwijderen?",
+      "descriptionUnknown": "Vermeldingen die ouder zijn dan de nieuwe termijn worden bij de volgende run verwijderd en kunnen niet worden hersteld.",
+      "cancel": "Annuleren",
+      "confirm": "Opslaan en verwijderen"
+    }
+  }
+}

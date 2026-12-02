@@ -4,6 +4,15 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probo.auditLogRetention.keepAll` sets `PROBOD_AUDIT_LOG_KEEP_ALL`.
+  `true` keeps every audit log entry of organizations that keep the
+  server setting. Default `false`
+- `probo.auditLogRetention.maxRetention` sets
+  `PROBOD_AUDIT_LOG_MAX_RETENTION`, in seconds: the longest any
+  organization keeps its entries, whatever it chose. Default `0`, no cap
+
 ## [0.34.0] - 2026-11-24
 
 ### Added

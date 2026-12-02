@@ -4,6 +4,14 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `audit-log retention view` and `audit-log retention update` show and
+  change how long the organization keeps audit log entries
+  (`--days`, `--keep-all` or `--server-default`). When the change
+  deletes more entries, `update` shows how many and asks for
+  confirmation, or requires `--yes` without a terminal
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

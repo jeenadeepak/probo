@@ -228,6 +228,15 @@ var IAMOwnerPolicy = policy.NewPolicy(
 	).
 		WithSID("audit-log-entry-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
+
+	// Can view and change how long audit log entries are kept (scoped to
+	// own organization)
+	policy.Allow(
+		ActionAuditLogRetentionGet,
+		ActionAuditLogRetentionUpdate,
+	).
+		WithSID("audit-log-retention-access").
+		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 ).
 	WithDescription("Full IAM access for organization owners")
 
@@ -353,6 +362,12 @@ var IAMAdminPolicy = policy.NewPolicy(
 		When(
 			policy.Equals("principal.organization_id", "resource.organization_id"),
 		),
+
+	// Can view how long audit log entries are kept, but only owners change
+	// it (scoped to own organization)
+	policy.Allow(ActionAuditLogRetentionGet).
+		WithSID("audit-log-retention-admin-access").
+		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
 	// Can export SCIM events (scoped to own organization)
 	policy.Allow(ActionSCIMEventExport).

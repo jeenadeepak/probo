@@ -24,6 +24,7 @@ import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/auditlog/export"
 	"go.probo.inc/probo/pkg/cmd/auditlog/list"
+	"go.probo.inc/probo/pkg/cmd/auditlog/retention"
 	"go.probo.inc/probo/pkg/cmd/auditlog/view"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
@@ -36,6 +37,7 @@ func NewCmdAuditLog(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.AddCommand(export.NewCmdExport(f))
 	cmd.AddCommand(list.NewCmdList(f))
+	cmd.AddCommand(retention.NewCmdRetention(f))
 	cmd.AddCommand(view.NewCmdView(f))
 
 	return cmd

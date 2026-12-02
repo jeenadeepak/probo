@@ -4,6 +4,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Audit Log Get Retention, Preview Retention and Update Retention
+  operations
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

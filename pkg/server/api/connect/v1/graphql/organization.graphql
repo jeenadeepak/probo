@@ -35,6 +35,12 @@ type Organization implements Node {
     filter: AuditLogEntryFilter
   ): AuditLogEntryConnection! @goField(forceResolver: true)
 
+  auditLogRetention: AuditLogRetention! @goField(forceResolver: true)
+  auditLogRetentionPreview(
+    mode: AuditLogRetentionMode!
+    retentionDays: Int
+  ): AuditLogRetentionPreview! @goField(forceResolver: true)
+
   viewer: Profile @goField(forceResolver: true)
 
   employeePortals(

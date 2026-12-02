@@ -37,6 +37,8 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/e2e/internal/testutil"
 	"go.probo.inc/probo/internal/test"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/riskmanagement"
 )
 
@@ -2426,4 +2428,77 @@ func (b *ConnectorAccountBuilder) WithName(name string) *ConnectorAccountBuilder
 
 func (b *ConnectorAccountBuilder) Create() string {
 	return CreateConnectorAccount(b.client, b.connectorID, b.attrs)
+}
+
+// SeedAuditLogEntry inserts an audit log entry recorded at createdAt. No
+// request records an entry in the past, and only the retention worker
+// records the iam:audit-log:purge summary, so tests seed those rows straight
+// into Postgres. The entry is removed when the test ends.
+func SeedAuditLogEntry(
+	t *testing.T,
+	organizationID gid.GID,
+	action string,
+	actorType coredata.AuditLogActorType,
+	metadata string,
+	createdAt time.Time,
+) string {
+	t.Helper()
+
+	entryID := gid.New(organizationID.TenantID(), coredata.AuditLogEntryEntityType)
+	client := test.PGClient(t)
+
+	err := client.WithConn(
+		context.Background(),
+		func(ctx context.Context, conn pg.Querier) error {
+			_, err := conn.Exec(
+				ctx,
+				`
+INSERT INTO audit_log_entries (
+	id,
+	tenant_id,
+	organization_id,
+	actor_id,
+	actor_type,
+	action,
+	resource_type,
+	resource_id,
+	outcome,
+	metadata,
+	created_at,
+	recorded_at
+) VALUES ($1, $2, $3, $3, $4, $5, $6, $3, $7, $8, $9, $9)
+`,
+				entryID,
+				organizationID.TenantID().String(),
+				organizationID,
+				actorType,
+				action,
+				"Organization",
+				coredata.AuditLogOutcomeAllowed,
+				metadata,
+				createdAt,
+			)
+
+			return err
+		},
+	)
+	require.NoError(t, err, "test setup: cannot seed audit log entry")
+
+	t.Cleanup(
+		func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+
+			_ = client.WithConn(
+				ctx,
+				func(ctx context.Context, conn pg.Querier) error {
+					_, err := conn.Exec(ctx, `DELETE FROM audit_log_entries WHERE id = $1`, entryID)
+
+					return err
+				},
+			)
+		},
+	)
+
+	return entryID.String()
 }

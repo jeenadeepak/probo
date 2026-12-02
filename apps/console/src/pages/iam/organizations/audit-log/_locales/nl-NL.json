@@ -2,6 +2,7 @@
   "auditLogPage": {
     "title": "Auditlogboek",
     "description": "Vastgelegde autorisatiebeslissingen voor deze werkruimte, inclusief leesacties.",
+    "retention": "Bewaartermijn",
     "empty": {
       "title": "Nog geen auditlogitems",
       "description": "Autorisatiecontroles verschijnen hier zodra ze zijn vastgelegd.",

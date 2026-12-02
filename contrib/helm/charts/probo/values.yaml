@@ -388,9 +388,14 @@ probo:
   taskRecurrence:
     interval: 300
   # Audit log retention. Durations are seconds.
+  # retention applies to organizations that keep the server setting; keepAll
+  # keeps all of their entries instead. maxRetention caps what any
+  # organization keeps, whatever it chose; 0 sets no cap.
   auditLogRetention:
     interval: 86400
     retention: 7776000
+    keepAll: false
+    maxRetention: 0
 
   # Weekly notification digest. Weekday uses Go's time.Weekday: 0 is Sunday, 1 is Monday.
   # Hour is UTC. The digest becomes due at that hour and can be sent through the rest of the day.

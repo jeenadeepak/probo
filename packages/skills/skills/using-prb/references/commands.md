@@ -39,7 +39,7 @@ only.
 | `tracker-resource` | Detected tracker scripts and resources |
 | `resource-alias` | Aliases on compliance portal entries |
 | `webhook` | Webhook subscriptions |
-| `audit-log` | Audit log |
+| `audit-log` | Audit log entries, exports, and how long entries are kept |
 | `connector` | External connectors |
 | `scim` | SCIM |
 | `device` | Devices |

@@ -12791,3 +12791,71 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 		DeletedThirdPartyAgreementID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) GetAuditLogRetentionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAuditLogRetentionInput) (*mcp.CallToolResult, types.GetAuditLogRetentionOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, iam.ActionAuditLogRetentionGet)
+	if err != nil {
+		return nil, types.GetAuditLogRetentionOutput{}, err
+	}
+
+	retention, err := r.iamSvc.AuditLogRetention.Get(ctx, scope, input.OrganizationID)
+	if err != nil {
+		return nil, types.GetAuditLogRetentionOutput{}, mcpx.MapError(ctx, r.logger, "cannot get audit log retention", err)
+	}
+
+	return nil, types.GetAuditLogRetentionOutput{
+		AuditLogRetention: types.NewAuditLogRetention(retention),
+	}, nil
+}
+
+func (r *Resolver) PreviewAuditLogRetentionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.PreviewAuditLogRetentionInput) (*mcp.CallToolResult, types.PreviewAuditLogRetentionOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, iam.ActionAuditLogRetentionGet)
+	if err != nil {
+		return nil, types.PreviewAuditLogRetentionOutput{}, err
+	}
+
+	preview, err := r.iamSvc.AuditLogRetention.Preview(
+		ctx,
+		scope,
+		iam.PreviewAuditLogRetentionRequest{
+			OrganizationID: input.OrganizationID,
+			Mode:           input.Mode,
+			RetentionDays:  input.RetentionDays,
+		},
+	)
+	if err != nil {
+		return nil, types.PreviewAuditLogRetentionOutput{}, mcpx.MapError(ctx, r.logger, "cannot preview audit log retention", err)
+	}
+
+	return nil, types.NewPreviewAuditLogRetentionOutput(preview), nil
+}
+
+func (r *Resolver) UpdateAuditLogRetentionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAuditLogRetentionInput) (*mcp.CallToolResult, types.UpdateAuditLogRetentionOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, iam.ActionAuditLogRetentionUpdate)
+	if err != nil {
+		return nil, types.UpdateAuditLogRetentionOutput{}, err
+	}
+
+	var identityID gid.GID
+	if identity := authn.IdentityFromContext(ctx); identity != nil {
+		identityID = identity.ID
+	}
+
+	retention, err := r.iamSvc.AuditLogRetention.Update(
+		ctx,
+		scope,
+		iam.UpdateAuditLogRetentionRequest{
+			OrganizationID: input.OrganizationID,
+			Mode:           input.Mode,
+			RetentionDays:  input.RetentionDays,
+			IdentityID:     identityID,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAuditLogRetentionOutput{}, mcpx.MapError(ctx, r.logger, "cannot update audit log retention", err)
+	}
+
+	return nil, types.UpdateAuditLogRetentionOutput{
+		AuditLogRetention: types.NewAuditLogRetention(retention),
+	}, nil
+}

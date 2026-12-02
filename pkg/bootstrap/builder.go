@@ -300,6 +300,8 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					"PROBOD_AUDIT_LOG_RETENTION",
 					int(iam.DefaultAuditLogRetention/time.Second),
 				),
+				KeepAll:      b.resolver.getEnvBoolOrDefault("PROBOD_AUDIT_LOG_KEEP_ALL", false),
+				MaxRetention: b.resolver.getEnvIntOrDefault("PROBOD_AUDIT_LOG_MAX_RETENTION", 0),
 			},
 			Agents: func() probodconfig.AgentsConfig {
 				defaultProvider := b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_PROVIDER", "openai")

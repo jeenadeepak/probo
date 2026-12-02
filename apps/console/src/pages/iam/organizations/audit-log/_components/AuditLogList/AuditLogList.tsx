@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
@@ -34,9 +36,11 @@ import { graphql } from "relay-runtime";
 import type { AuditLogEntryDialog_entry$key } from "#/__generated__/iam/AuditLogEntryDialog_entry.graphql";
 import type { AuditLogList_organization$key } from "#/__generated__/iam/AuditLogList_organization.graphql";
 import type { AuditLogListRefetchQuery } from "#/__generated__/iam/AuditLogListRefetchQuery.graphql";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 import { useCursorPagination } from "#/lib/relay/useCursorPagination";
 
+import { auditLogRetentionPath } from "../../_lib/auditLogPath";
 import { auditLogFilterKey, useAuditLogListFilters } from "../../_lib/useAuditLogListFilters";
 import { auditLogList, auditLogPage } from "../variants";
 
@@ -61,6 +65,7 @@ export const auditLogListFragment = graphql`
     filter: { type: "AuditLogEntryFilter", defaultValue: null }
   ) {
     canExportAuditLog: permission(action: "iam:audit-log:export")
+    canGetAuditLogRetention: permission(action: "iam:audit-log-retention:get")
     auditLogEntries(
       first: $first
       after: $after
@@ -93,6 +98,7 @@ interface AuditLogListProps {
 
 export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListProps) {
   const { t } = useTranslation(AUDIT_LOG_NS);
+  const organizationId = useOrganizationId();
   const { graphqlFilter, hasActiveFilters } = useAuditLogListFilters();
   const [isRefetchPending, startRefetchTransition] = useTransition();
   const skipFirstRefetch = useRef(true);
@@ -150,7 +156,7 @@ export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListP
   const edges = organization.auditLogEntries.edges;
   const pageInfo = organization.auditLogEntries.pageInfo;
   const isPending = isRefetchPending || isPagePending;
-  const { header, intro } = auditLogPage();
+  const { header, intro, actions } = auditLogPage();
   const { root, results, pager } = auditLogList({ pending: isPending });
 
   return (
@@ -164,9 +170,21 @@ export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListP
             {t("auditLogPage.description")}
           </Text>
         </div>
-        {organization.canExportAuditLog && (
-          <ExportAuditLogDialog />
-        )}
+        <div className={actions()}>
+          {organization.canGetAuditLogRetention && (
+            <ButtonLink
+              to={auditLogRetentionPath(organizationId)}
+              variant="outline"
+              color="neutral"
+              iconStart={<ClockCounterClockwiseIcon />}
+            >
+              {t("auditLogPage.retention")}
+            </ButtonLink>
+          )}
+          {organization.canExportAuditLog && (
+            <ExportAuditLogDialog />
+          )}
+        </div>
       </div>
       <div className={root()}>
         <AuditLogListFilters />

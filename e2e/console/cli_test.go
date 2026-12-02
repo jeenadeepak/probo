@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -733,6 +734,76 @@ func employeePortalDocumentLinkID(t *testing.T, stdout string) string {
 	require.True(t, ok, "add output %q", stdout)
 
 	return strings.TrimSpace(id)
+}
+
+func TestCLI_AuditLogRetention(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	orgID, err := gid.ParseGID(session.orgID)
+	require.NoError(t, err)
+
+	factory.SeedAuditLogEntry(
+		t,
+		orgID,
+		"iam:organization:get",
+		coredata.AuditLogActorTypeUser,
+		"{}",
+		time.Now().Add(-400*24*time.Hour),
+	)
+
+	stdout := session.must("audit-log", "retention", "view", "--org", session.orgID)
+	assert.Contains(t, stdout, "Server setting")
+	assert.Contains(t, stdout, "90 days")
+	assert.Contains(t, stdout, "1 entry recorded before")
+
+	stdout = session.must("audit-log", "retention", "update", "--keep-all", "--org", session.orgID)
+	assert.Contains(t, stdout, "kept forever")
+
+	// From keep all, one year deletes the seeded entry: without a terminal
+	// the command refuses until --yes confirms it.
+	_, stderr, err := session.run("audit-log", "retention", "update", "--days", "365", "--org", session.orgID)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "This deletes 1 audit log entry recorded before")
+	assert.Contains(t, stderr, "--yes")
+
+	stdout = session.must("audit-log", "retention", "view", "--org", session.orgID)
+	assert.Contains(t, stdout, "Keep all entries")
+
+	stdout = session.must("audit-log", "retention", "update", "--days", "365", "--yes", "--org", session.orgID)
+	assert.Contains(t, stdout, "kept for 365 days")
+	assert.Contains(t, stdout, "The next run deletes 1 audit log entry recorded before")
+
+	stdout = session.must("audit-log", "retention", "view", "--org", session.orgID, "--output", "json")
+
+	var retention struct {
+		Mode          string `json:"mode"`
+		RetentionDays *int   `json:"retentionDays"`
+		UpdatedBy     *struct {
+			FullName string `json:"fullName"`
+		} `json:"updatedBy"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(stdout), &retention))
+	assert.Equal(t, "DELETE_AFTER", retention.Mode)
+	require.NotNil(t, retention.RetentionDays)
+	assert.Equal(t, 365, *retention.RetentionDays)
+	assert.NotNil(t, retention.UpdatedBy)
+
+	_, stderr, err = session.run("audit-log", "retention", "update", "--days", "7", "--yes", "--org", session.orgID)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "retention_days")
+
+	_, stderr, err = session.run("audit-log", "retention", "update", "--keep-all", "--days", "365", "--org", session.orgID)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "none of the others can be")
+
+	_, stderr, err = session.run("audit-log", "retention", "update", "--org", session.orgID)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "at least one of the flags")
+
+	stdout = session.must("audit-log", "retention", "update", "--server-default", "--org", session.orgID)
+	assert.Contains(t, stdout, "kept for 90 days")
 }
 
 type prbSession struct {

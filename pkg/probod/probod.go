@@ -720,12 +720,22 @@ func (impl *Implm) Run(
 		l.Named("certmanager"),
 	)
 
+	// Non-positive durations fall back to the defaults in iam, so a zero
+	// cannot delete every entry.
+	auditLogRetentionPolicy := iam.AuditLogRetentionPolicy{
+		DefaultRetention: time.Duration(impl.cfg.AuditLogRetention.Retention) * time.Second,
+		DefaultKeepAll:   impl.cfg.AuditLogRetention.KeepAll,
+		MaxRetention:     time.Duration(impl.cfg.AuditLogRetention.MaxRetention) * time.Second,
+		Interval:         time.Duration(impl.cfg.AuditLogRetention.Interval) * time.Second,
+	}
+
 	iamService, err := iam.NewService(
 		ctx,
 		pgClient,
 		fileManagerService,
 		hp,
 		iam.Config{
+			AuditLogRetention:              auditLogRetentionPolicy,
 			DisableSignup:                  impl.cfg.Auth.DisableSignup,
 			InvitationTokenValidity:        time.Duration(impl.cfg.Auth.InvitationConfirmationTokenValidity) * time.Second,
 			PasswordResetTokenValidity:     time.Duration(impl.cfg.Auth.PasswordResetTokenValidity) * time.Second,
@@ -1646,21 +1656,10 @@ func (impl *Implm) Run(
 		},
 	)
 
-	auditLogRetention := time.Duration(impl.cfg.AuditLogRetention.Retention) * time.Second
-	if auditLogRetention <= 0 {
-		auditLogRetention = iam.DefaultAuditLogRetention
-	}
-
-	auditLogRetentionInterval := time.Duration(impl.cfg.AuditLogRetention.Interval) * time.Second
-	if auditLogRetentionInterval <= 0 {
-		auditLogRetentionInterval = iam.DefaultAuditLogRetentionInterval
-	}
-
 	auditLogRetentionWorker := iam.NewAuditLogRetentionWorker(
 		pgClient,
 		l.Named("audit-log-retention-worker"),
-		auditLogRetention,
-		worker.WithInterval(auditLogRetentionInterval),
+		auditLogRetentionPolicy,
 		worker.WithRegisterer(r),
 		worker.WithTracerProvider(tp),
 	)

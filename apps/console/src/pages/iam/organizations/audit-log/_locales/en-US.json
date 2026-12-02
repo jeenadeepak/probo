@@ -2,6 +2,7 @@
   "auditLogPage": {
     "title": "Audit log",
     "description": "Recorded authorization decisions for this workspace, including reads.",
+    "retention": "Retention",
     "empty": {
       "title": "No audit log entries yet",
       "description": "Authorization checks show up here as they are recorded.",

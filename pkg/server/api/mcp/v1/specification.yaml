@@ -13705,6 +13705,167 @@ components:
           $ref: "#/components/schemas/GID"
           description: ID of the created log export
 
+    AuditLogRetentionMode:
+      type: string
+      enum:
+        - SERVER_DEFAULT
+        - KEEP_ALL
+        - DELETE_AFTER
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditLogRetentionMode
+      description: SERVER_DEFAULT follows the server setting, KEEP_ALL never deletes an entry, DELETE_AFTER deletes entries older than retention_days
+
+    AuditLogRetention:
+      type: object
+      required:
+        - organization_id
+        - mode
+        - min_retention_days
+        - max_selectable_retention_days
+        - expired_entry_count
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        mode:
+          $ref: "#/components/schemas/AuditLogRetentionMode"
+          description: The organization's choice. SERVER_DEFAULT until someone changes it.
+        retention_days:
+          type: integer
+          description: The period chosen with DELETE_AFTER, in days
+        effective_retention_days:
+          type: integer
+          description: How long entries are kept once the server default and maximum apply, in whole days. Absent when no entry is deleted.
+        server_default_retention_days:
+          type: integer
+          description: The server default for organizations that keep SERVER_DEFAULT, in whole days. Absent when the server keeps all of their entries.
+        max_retention_days:
+          type: integer
+          description: The longest this server keeps any entry, in whole days, whatever the organization chose. Absent when there is no maximum. With a maximum, KEEP_ALL cannot be chosen.
+        min_retention_days:
+          type: integer
+          description: The shortest period DELETE_AFTER accepts, in days
+        max_selectable_retention_days:
+          type: integer
+          description: The longest period DELETE_AFTER accepts, in days. Longer is KEEP_ALL.
+        cutoff:
+          type: string
+          format: date-time
+          go.probo.inc/mcpgen/type: time.Time
+          description: Entries recorded before this instant are deleted at the next run. Absent when no entry is deleted.
+        expired_entry_count:
+          type: integer
+          description: Entries recorded before cutoff that are still in the log
+        last_purge:
+          $ref: "#/components/schemas/AuditLogPurge"
+          description: The latest run that deleted entries of this organization
+        updated_at:
+          type: string
+          format: date-time
+          go.probo.inc/mcpgen/type: time.Time
+          description: When the setting last changed. Absent while it was never changed.
+        updated_by_profile_id:
+          $ref: "#/components/schemas/GID"
+          description: Profile of the member who last changed the setting
+
+    AuditLogPurge:
+      type: object
+      required:
+        - entry_id
+        - ran_at
+        - cutoff
+        - deleted_count
+      properties:
+        entry_id:
+          $ref: "#/components/schemas/GID"
+          description: The iam:audit-log:purge audit log entry of the run
+        ran_at:
+          type: string
+          format: date-time
+          go.probo.inc/mcpgen/type: time.Time
+          description: When the run deleted the entries
+        cutoff:
+          type: string
+          format: date-time
+          go.probo.inc/mcpgen/type: time.Time
+          description: The run deleted the entries recorded before this instant
+        deleted_count:
+          type: integer
+          description: Number of entries the run deleted
+
+    GetAuditLogRetentionInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+
+    GetAuditLogRetentionOutput:
+      type: object
+      required:
+        - audit_log_retention
+      properties:
+        audit_log_retention:
+          $ref: "#/components/schemas/AuditLogRetention"
+
+    PreviewAuditLogRetentionInput:
+      type: object
+      required:
+        - organization_id
+        - mode
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        mode:
+          $ref: "#/components/schemas/AuditLogRetentionMode"
+          description: The choice to preview
+        retention_days:
+          type: integer
+          description: Required with DELETE_AFTER, between min_retention_days and max_selectable_retention_days. Must be absent with the other modes.
+
+    PreviewAuditLogRetentionOutput:
+      type: object
+      required:
+        - entry_count
+      properties:
+        effective_retention_days:
+          type: integer
+          description: How long entries would be kept, in whole days. Absent when no entry would be deleted.
+        cutoff:
+          type: string
+          format: date-time
+          go.probo.inc/mcpgen/type: time.Time
+          description: Entries recorded before this instant would be deleted at the next run. Absent when none would be.
+        entry_count:
+          type: integer
+          description: Entries recorded before cutoff that are still in the log
+
+    UpdateAuditLogRetentionInput:
+      type: object
+      required:
+        - organization_id
+        - mode
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        mode:
+          $ref: "#/components/schemas/AuditLogRetentionMode"
+          description: The new choice
+        retention_days:
+          type: integer
+          description: Required with DELETE_AFTER, between min_retention_days and max_selectable_retention_days. Must be absent with the other modes.
+
+    UpdateAuditLogRetentionOutput:
+      type: object
+      required:
+        - audit_log_retention
+      properties:
+        audit_log_retention:
+          $ref: "#/components/schemas/AuditLogRetention"
+
     RequestSCIMEventExportInput:
       type: object
       required:
@@ -23223,6 +23384,42 @@ tools:
       $ref: "#/components/schemas/RequestAuditLogExportInput"
     outputSchema:
       $ref: "#/components/schemas/RequestAuditLogExportOutput"
+  - name: getAuditLogRetention
+    title: Get Audit Log Retention
+    description: Get how long the organization keeps its audit log entries, the entries the next deletion run removes, and the latest run that deleted entries.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAuditLogRetentionInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAuditLogRetentionOutput"
+  - name: previewAuditLogRetention
+    title: Preview Audit Log Retention
+    description: Count the audit log entries a retention choice would delete at the next run, without changing anything. Call it before updateAuditLogRetention.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/PreviewAuditLogRetentionInput"
+    outputSchema:
+      $ref: "#/components/schemas/PreviewAuditLogRetentionOutput"
+  - name: updateAuditLogRetention
+    title: Update Audit Log Retention
+    description: Choose how long the organization keeps its audit log entries (SERVER_DEFAULT, KEEP_ALL, or DELETE_AFTER with retention_days). Entries older than the new period are deleted at the next run and cannot be recovered, so preview the change first. Only owners can change it.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAuditLogRetentionInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAuditLogRetentionOutput"
   - name: requestSCIMEventExport
     title: Request SCIM Event Export
     description: Request an export of SCIM events for the organization within a time range. The export will be emailed as a CSV download link.

@@ -21,6 +21,9 @@
 import type { INodeProperties } from 'n8n-workflow';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as getRetentionOp from './getRetention.operation';
+import * as previewRetentionOp from './previewRetention.operation';
+import * as updateRetentionOp from './updateRetention.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -46,11 +49,38 @@ export const description: INodeProperties[] = [
 				description: 'Get many audit log entries',
 				action: 'Get many audit log entries',
 			},
+			{
+				name: 'Get Retention',
+				value: 'getRetention',
+				description: 'Get how long the organization keeps audit log entries',
+				action: 'Get audit log retention',
+			},
+			{
+				name: 'Preview Retention',
+				value: 'previewRetention',
+				description: 'Count the entries a retention choice would delete at the next run',
+				action: 'Preview audit log retention',
+			},
+			{
+				name: 'Update Retention',
+				value: 'updateRetention',
+				description: 'Change how long the organization keeps audit log entries',
+				action: 'Update audit log retention',
+			},
 		],
 		default: 'get',
 	},
 	...getOp.description,
 	...getAllOp.description,
+	...getRetentionOp.description,
+	...previewRetentionOp.description,
+	...updateRetentionOp.description,
 ];
 
-export { getOp as get, getAllOp as getAll };
+export {
+	getOp as get,
+	getAllOp as getAll,
+	getRetentionOp as getRetention,
+	previewRetentionOp as previewRetention,
+	updateRetentionOp as updateRetention,
+};

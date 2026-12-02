@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Audit log retention",
+    "description": "Choose how long this organization keeps its audit log entries. Deleted entries cannot be recovered.",
+    "back": "Audit log",
+    "notFound": "Organization not found"
+  },
+  "form": {
+    "title": "Retention",
+    "description": "Entries older than the period are deleted at the next run. Each run that deletes entries records an iam:audit-log:purge entry with the cutoff and the number of entries.",
+    "fields": {
+      "choice": "Keep entries",
+      "days": "Days"
+    },
+    "period": {
+      "days_one": "{{formatted}} day",
+      "days_other": "{{formatted}} days",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years"
+    },
+    "choices": {
+      "serverDefault": "Server setting ({{period}})",
+      "serverDefaultKeepAll": "Server setting (keep all entries)",
+      "keepAll": "Keep all entries",
+      "deleteAfter": "Delete after {{period}}",
+      "custom": "Delete after a number of days"
+    },
+    "facts": {
+      "keepAll": "No entry is deleted.",
+      "window": "Entries are kept for {{period}}.",
+      "dueNone": "No entry recorded before {{date}} is left to delete.",
+      "due_one": "The next run deletes {{formatted}} entry recorded before {{date}}.",
+      "due_other": "The next run deletes {{formatted}} entries recorded before {{date}}.",
+      "maximum": "This server keeps entries for at most {{period}}, whatever the setting.",
+      "lastPurge_one": "The last run, on {{date}}, deleted {{formatted}} entry recorded before {{cutoff}}.",
+      "lastPurge_other": "The last run, on {{date}}, deleted {{formatted}} entries recorded before {{cutoff}}.",
+      "changedAt": "Changed {{date}}",
+      "changedBy": "Changed {{date}} by {{name}}"
+    },
+    "warning_one": "Saving deletes {{formatted}} entry recorded before {{date}} at the next run. Export it first if you need it.",
+    "warning_other": "Saving deletes {{formatted}} entries recorded before {{date}} at the next run. Export them first if you need them.",
+    "footer": {
+      "audited": "Changes are recorded in the audit log.",
+      "ownersOnly": "Only owners can change how long entries are kept."
+    },
+    "actions": {
+      "save": "Save"
+    },
+    "messages": {
+      "saved": "Audit log retention saved"
+    },
+    "errors": {
+      "save": "Cannot save audit log retention",
+      "days": "Enter a whole number of days from {{min}} to {{max}}."
+    },
+    "confirm": {
+      "title_one": "Delete {{formatted}} audit log entry?",
+      "title_other": "Delete {{formatted}} audit log entries?",
+      "titleUnknown": "Delete older audit log entries?",
+      "descriptionUnknown": "Entries older than the new period are deleted at the next run and cannot be recovered.",
+      "cancel": "Cancel",
+      "confirm": "Save and delete"
+    }
+  }
+}

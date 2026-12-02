@@ -100,6 +100,10 @@ const (
 	ActionAuditLogEntryGet  = "iam:audit-log-entry:get"
 	ActionAuditLogEntryList = "iam:audit-log-entry:list"
 
+	// Audit log retention actions
+	ActionAuditLogRetentionGet    = "iam:audit-log-retention:get"
+	ActionAuditLogRetentionUpdate = "iam:audit-log-retention:update"
+
 	// Log export actions
 	ActionAuditLogExport  = "iam:audit-log:export"
 	ActionSCIMEventExport = "iam:scim-event:export"

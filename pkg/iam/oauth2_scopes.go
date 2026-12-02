@@ -49,6 +49,7 @@ var IAMOAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionOAuth2ConsentGet,
 		ActionAuditLogEntryGet,
 		ActionAuditLogEntryList,
+		ActionAuditLogRetentionGet,
 		ActionOAuth2AccessTokenGet,
 		ActionOAuth2AccessTokenList,
 	},
@@ -73,6 +74,7 @@ var IAMOAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionOAuth2ConsentGet,
 		ActionAuditLogEntryGet,
 		ActionAuditLogEntryList,
+		ActionAuditLogRetentionGet,
 		ActionOAuth2AccessTokenGet,
 		ActionOAuth2AccessTokenList,
 		ActionOrganizationCreate,
@@ -103,6 +105,7 @@ var IAMOAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionSCIMBridgeDelete,
 		ActionOAuth2ConsentApprove,
 		ActionAuditLogExport,
+		ActionAuditLogRetentionUpdate,
 		ActionSCIMEventExport,
 	},
 }

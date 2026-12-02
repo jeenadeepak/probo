@@ -318,6 +318,10 @@ spec:
               value: {{ .Values.probo.auditLogRetention.interval | quote }}
             - name: PROBOD_AUDIT_LOG_RETENTION
               value: {{ .Values.probo.auditLogRetention.retention | quote }}
+            - name: PROBOD_AUDIT_LOG_KEEP_ALL
+              value: {{ .Values.probo.auditLogRetention.keepAll | quote }}
+            - name: PROBOD_AUDIT_LOG_MAX_RETENTION
+              value: {{ .Values.probo.auditLogRetention.maxRetention | quote }}
             # Weekly notification digest
             - name: PROBOD_NOTIFICATION_WEEKLY_WEEKDAY
               value: {{ .Values.probo.notificationWeekly.weekday | quote }}

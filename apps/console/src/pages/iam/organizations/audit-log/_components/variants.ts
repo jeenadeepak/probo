@@ -25,6 +25,7 @@ export const auditLogPage = tv({
     root: "flex flex-col gap-6",
     header: "flex items-start justify-between gap-4",
     intro: "flex min-w-0 flex-col gap-2",
+    actions: "flex shrink-0 flex-wrap items-center justify-end gap-2",
   },
 });
 

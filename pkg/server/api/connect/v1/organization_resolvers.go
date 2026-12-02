@@ -428,6 +428,52 @@ func (r *organizationResolver) AuditLogEntries(ctx context.Context, obj *types.O
 	return types.NewAuditLogEntryConnection(p, r, obj.ID, coredataFilter), nil
 }
 
+// AuditLogRetention is the resolver for the auditLogRetention field.
+func (r *organizationResolver) AuditLogRetention(ctx context.Context, obj *types.Organization) (*types.AuditLogRetention, error) {
+	scope, err := r.authorize(ctx, obj.ID, iam.ActionAuditLogRetentionGet)
+	if err != nil {
+		return nil, err
+	}
+
+	retention, err := r.iam.AuditLogRetention.Get(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot get audit log retention", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAuditLogRetention(retention), nil
+}
+
+// AuditLogRetentionPreview is the resolver for the auditLogRetentionPreview field.
+func (r *organizationResolver) AuditLogRetentionPreview(ctx context.Context, obj *types.Organization, mode coredata.AuditLogRetentionMode, retentionDays *int) (*types.AuditLogRetentionPreview, error) {
+	scope, err := r.authorize(ctx, obj.ID, iam.ActionAuditLogRetentionGet)
+	if err != nil {
+		return nil, err
+	}
+
+	preview, err := r.iam.AuditLogRetention.Preview(
+		ctx,
+		scope,
+		iam.PreviewAuditLogRetentionRequest{
+			OrganizationID: obj.ID,
+			Mode:           mode,
+			RetentionDays:  retentionDays,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot preview audit log retention", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAuditLogRetentionPreview(preview), nil
+}
+
 // Viewer is the resolver for the viewer field.
 func (r *organizationResolver) Viewer(ctx context.Context, obj *types.Organization) (*types.Profile, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionMembershipProfileGet); err != nil {

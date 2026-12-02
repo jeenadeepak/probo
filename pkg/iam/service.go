@@ -83,6 +83,7 @@ type (
 
 		samlDomainVerifier *SAMLDomainVerifier
 		LogExports         *LogExportService
+		AuditLogRetention  *AuditLogRetentionService
 	}
 
 	Config struct {
@@ -113,6 +114,7 @@ type (
 		OAuth2ServerKeyRing            *jose.KeyRing
 		OAuth2ServerOptions            []oauth2.Option
 		OAuth2ScopeRegistry            *oauth2scope.Registry
+		AuditLogRetention              AuditLogRetentionPolicy
 	}
 )
 
@@ -249,6 +251,8 @@ func NewService(
 		cfg.Bucket,
 		cfg.BaseURL.String(),
 	)
+
+	svc.AuditLogRetention = NewAuditLogRetentionService(pgClient, cfg.AuditLogRetention)
 
 	return svc, nil
 }

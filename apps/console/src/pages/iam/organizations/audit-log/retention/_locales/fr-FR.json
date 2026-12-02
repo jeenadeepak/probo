@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Conservation du journal d’audit",
+    "description": "Choisissez combien de temps cette organisation conserve les entrées de son journal d’audit. Les entrées supprimées ne peuvent pas être récupérées.",
+    "back": "Journal d’audit",
+    "notFound": "Organisation introuvable"
+  },
+  "form": {
+    "title": "Conservation",
+    "description": "Les entrées plus anciennes que la durée choisie sont supprimées au passage suivant. Chaque passage qui supprime des entrées enregistre une entrée iam:audit-log:purge avec la date limite et le nombre d’entrées.",
+    "fields": {
+      "choice": "Conserver les entrées",
+      "days": "Jours"
+    },
+    "period": {
+      "days_one": "{{formatted}} jour",
+      "days_other": "{{formatted}} jours",
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans"
+    },
+    "choices": {
+      "serverDefault": "Réglage du serveur ({{period}})",
+      "serverDefaultKeepAll": "Réglage du serveur (conserver toutes les entrées)",
+      "keepAll": "Conserver toutes les entrées",
+      "deleteAfter": "Supprimer après {{period}}",
+      "custom": "Supprimer après un nombre de jours"
+    },
+    "facts": {
+      "keepAll": "Aucune entrée n’est supprimée.",
+      "window": "Les entrées sont conservées pendant {{period}}.",
+      "dueNone": "Il ne reste aucune entrée antérieure au {{date}} à supprimer.",
+      "due_one": "Le prochain passage supprime {{formatted}} entrée antérieure au {{date}}.",
+      "due_other": "Le prochain passage supprime {{formatted}} entrées antérieures au {{date}}.",
+      "maximum": "Ce serveur conserve les entrées pendant {{period}} au plus, quel que soit le réglage.",
+      "lastPurge_one": "Le dernier passage, le {{date}}, a supprimé {{formatted}} entrée antérieure au {{cutoff}}.",
+      "lastPurge_other": "Le dernier passage, le {{date}}, a supprimé {{formatted}} entrées antérieures au {{cutoff}}.",
+      "changedAt": "Modifié le {{date}}",
+      "changedBy": "Modifié le {{date}} par {{name}}"
+    },
+    "warning_one": "L’enregistrement supprime {{formatted}} entrée antérieure au {{date}} au prochain passage. Exportez-la d’abord si vous en avez besoin.",
+    "warning_other": "L’enregistrement supprime {{formatted}} entrées antérieures au {{date}} au prochain passage. Exportez-les d’abord si vous en avez besoin.",
+    "footer": {
+      "audited": "Les modifications sont enregistrées dans le journal d’audit.",
+      "ownersOnly": "Seuls les propriétaires peuvent modifier la durée de conservation."
+    },
+    "actions": {
+      "save": "Enregistrer"
+    },
+    "messages": {
+      "saved": "Conservation du journal d’audit enregistrée"
+    },
+    "errors": {
+      "save": "Impossible d’enregistrer la conservation du journal d’audit",
+      "days": "Saisissez un nombre entier de jours entre {{min}} et {{max}}."
+    },
+    "confirm": {
+      "title_one": "Supprimer {{formatted}} entrée du journal d’audit ?",
+      "title_other": "Supprimer {{formatted}} entrées du journal d’audit ?",
+      "titleUnknown": "Supprimer les entrées plus anciennes du journal d’audit ?",
+      "descriptionUnknown": "Les entrées plus anciennes que la nouvelle durée sont supprimées au prochain passage et ne peuvent pas être récupérées.",
+      "cancel": "Annuler",
+      "confirm": "Enregistrer et supprimer"
+    }
+  }
+}

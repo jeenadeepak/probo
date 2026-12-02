@@ -22,7 +22,13 @@ package probodconfig
 
 // AuditLogRetentionConfig tunes the worker that deletes audit log
 // entries. Durations are seconds.
+//
+// Retention is the window of organizations that follow the server
+// setting; KeepAll keeps all of their entries instead. MaxRetention caps
+// every organization's window, whatever it chose; zero sets no cap.
 type AuditLogRetentionConfig struct {
-	Interval  int `json:"interval"`
-	Retention int `json:"retention"`
+	Interval     int  `json:"interval"`
+	Retention    int  `json:"retention"`
+	KeepAll      bool `json:"keep-all"`
+	MaxRetention int  `json:"max-retention"`
 }

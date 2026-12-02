@@ -396,16 +396,18 @@ WHERE %s
 	return count, nil
 }
 
-// DeleteAuditLogEntriesBeforeBatch deletes up to batchSize entries with
-// created_at strictly before the cutoff.
+// DeleteOrganizationAuditLogEntriesBeforeBatch deletes up to batchSize
+// entries of one organization with created_at strictly before the cutoff.
 //
-// No ORDER BY created_at, id. There is no index leading with created_at,
-// so each ordered batch would sort every expired row. Any expired row is
-// eligible. SKIP LOCKED lets another replica take a different batch
-// instead of waiting.
-func DeleteAuditLogEntriesBeforeBatch(
+// The organization, tenant and created_at conditions match the leading
+// columns of idx_audit_log_entries_organization_id_created_at, so a batch
+// reads only expired rows. SKIP LOCKED lets another replica take a
+// different batch instead of waiting.
+func DeleteOrganizationAuditLogEntriesBeforeBatch(
 	ctx context.Context,
 	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
 	before time.Time,
 	batchSize int,
 ) (int64, error) {
@@ -413,22 +415,26 @@ func DeleteAuditLogEntriesBeforeBatch(
 WITH doomed AS (
 	SELECT id
 	FROM audit_log_entries
-	WHERE created_at < @before
+	WHERE
+		%s
+		AND organization_id = @organization_id
+		AND created_at < @before
 	LIMIT @limit
 	FOR UPDATE SKIP LOCKED
 )
 DELETE FROM audit_log_entries
 WHERE id IN (SELECT id FROM doomed)
 `
+	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	result, err := conn.Exec(
-		ctx,
-		q,
-		pgx.StrictNamedArgs{
-			"before": before,
-			"limit":  batchSize,
-		},
-	)
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"before":          before,
+		"limit":           batchSize,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
 		return 0, fmt.Errorf("cannot delete audit log entries: %w", err)
 	}

@@ -22,6 +22,7 @@ import { lazy } from "@probo/react-lazy";
 import type { AppRoute } from "@probo/routes";
 
 import { AuditLogPageSkeleton } from "./AuditLogPageSkeleton";
+import { auditLogRetentionRoutes } from "./retention/routes";
 
 export const auditLogRoutes = [
   {
@@ -29,4 +30,5 @@ export const auditLogRoutes = [
     Fallback: AuditLogPageSkeleton,
     Component: lazy(() => import("./AuditLogPageLoader")),
   },
+  ...auditLogRetentionRoutes,
 ] satisfies AppRoute[];
