@@ -57,6 +57,7 @@ import (
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/tag"
@@ -349,4 +350,32 @@ func (r *Resolver) listableSearchEntityTypes(ctx context.Context, organizationID
 	}
 
 	return entityTypes, nil
+}
+
+func (r *Resolver) listableUpcomingItemTypes(
+	ctx context.Context,
+	organizationID gid.GID,
+	ownItems bool,
+) ([]probo.UpcomingItemType, error) {
+	identity := authn.IdentityFromContext(ctx)
+	session := authn.SessionFromContext(ctx)
+
+	var sessionID *gid.GID
+	if session != nil {
+		sessionID = &session.ID
+	}
+
+	itemTypes, err := probo.ListableUpcomingItemTypes(
+		ctx,
+		r.iamSvc.Authorizer,
+		identity.ID,
+		sessionID,
+		organizationID,
+		ownItems,
+	)
+	if err != nil {
+		return nil, mcpx.MapError(ctx, r.logger, "cannot list upcoming item types", err)
+	}
+
+	return itemTypes, nil
 }

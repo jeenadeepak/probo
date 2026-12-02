@@ -659,6 +659,83 @@ WHERE
 	return nil
 }
 
+// LoadRequestedBySignatoryIDAndRequestedAtRange loads the signatures
+// requested from the signatory on a document that is not deleted, requested
+// in [from, to), oldest request first. A nil from has no lower bound.
+func (pvss *DocumentVersionSignatures) LoadRequestedBySignatoryIDAndRequestedAtRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	signatoryID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	document_version_id,
+	state,
+	signed_by_profile_id,
+	signed_at,
+	requested_at,
+	electronic_signature_id,
+	created_at,
+	updated_at
+FROM
+	document_version_signatures
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND signed_by_profile_id = @signed_by_profile_id
+	AND state = @requested_state
+	AND requested_at < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE requested_at >= @from::timestamptz
+	END
+	AND EXISTS (
+		SELECT 1
+		FROM document_versions dv
+		INNER JOIN documents doc ON doc.id = dv.document_id
+		WHERE dv.id = document_version_signatures.document_version_id
+			AND doc.deleted_at IS NULL
+	)
+ORDER BY
+	requested_at ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":      organizationID,
+		"signed_by_profile_id": signatoryID,
+		"requested_state":      DocumentVersionSignatureStateRequested,
+		"from":                 from,
+		"to":                   to,
+		"limit":                limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query requested signatures by signatory: %w", err)
+	}
+
+	signatures, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[DocumentVersionSignature])
+	if err != nil {
+		return fmt.Errorf("cannot collect requested signatures by signatory: %w", err)
+	}
+
+	*pvss = signatures
+
+	return nil
+}
+
 func (pvss *DocumentVersionSignatures) DeleteRequestedByDocumentID(
 	ctx context.Context,
 	conn pg.Tx,

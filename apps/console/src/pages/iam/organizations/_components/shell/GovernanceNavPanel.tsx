@@ -41,6 +41,7 @@ const governanceNavPanelQuery = graphql`
         canListFindings: permission(action: "core:finding:list")
         canListDocuments: permission(action: "core:document:list")
         canListStatementsOfApplicability: permission(action: "core:statement-of-applicability:list")
+        canListUpcomingItems: permission(action: "core:upcoming-item:list")
       }
     }
   }
@@ -69,6 +70,12 @@ function GovernanceNavPanelInner({ queryRef, group }: GovernanceNavPanelInnerPro
 
   return (
     <>
+      {organization.canListUpcomingItems && (
+        <NavPanelItem
+          label={t("nav.myWork")}
+          to={navHref(organizationId, group, "my-work")}
+        />
+      )}
       {organization.canListTasks && (
         <NavPanelItem
           label={t("nav.tasks")}

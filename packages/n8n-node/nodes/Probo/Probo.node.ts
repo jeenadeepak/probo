@@ -333,6 +333,11 @@ export class Probo implements INodeType {
 						description: 'Manage treatment plans',
 					},
 					{
+						name: 'Upcoming Item',
+						value: 'upcomingItem',
+						description: 'List the dated items of a member',
+					},
+					{
 						name: 'User',
 						value: 'user',
 						description: 'Manage organization users (profiles)',

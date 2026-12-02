@@ -358,6 +358,89 @@ WHERE
 	return nil
 }
 
+// LoadNotDecommissionedByOwnerIDAndNextReviewDateRange loads the AI systems
+// owned by the profile that are not decommissioned and whose next review
+// date, read as UTC midnight, is in [from, to), earliest first. A nil from
+// has no lower bound.
+func (ss *AiSystems) LoadNotDecommissionedByOwnerIDAndNextReviewDateRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	ownerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	name,
+	version,
+	company_roles,
+	status,
+	owner_id,
+	source,
+	purpose,
+	intended_use_cases,
+	autonomy_level,
+	human_oversight_mechanism,
+	risk_classification,
+	key_stakeholders,
+	data_sources_and_type,
+	deployment_date,
+	last_review_date,
+	next_review_date,
+	notes,
+	created_at,
+	updated_at
+FROM
+	ai_systems
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND owner_id = @owner_id
+	AND status <> @decommissioned_status
+	AND next_review_date IS NOT NULL
+	AND (next_review_date::timestamp AT TIME ZONE 'UTC') < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE (next_review_date::timestamp AT TIME ZONE 'UTC') >= @from::timestamptz
+	END
+ORDER BY
+	next_review_date ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":       organizationID,
+		"owner_id":              ownerID,
+		"decommissioned_status": AiSystemStatusDecommissioned,
+		"from":                  from,
+		"to":                    to,
+		"limit":                 limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query ai systems by next review date: %w", err)
+	}
+
+	aiSystems, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AiSystem])
+	if err != nil {
+		return fmt.Errorf("cannot collect ai systems by next review date: %w", err)
+	}
+
+	*ss = aiSystems
+
+	return nil
+}
+
 func (s *AiSystem) Insert(
 	ctx context.Context,
 	conn pg.Tx,

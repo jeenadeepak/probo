@@ -1,0 +1,84 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+enum UpcomingItemType
+    @goModel(model: "go.probo.inc/probo/pkg/probo.UpcomingItemType") {
+    TASK_DEADLINE
+        @goEnum(value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeTaskDeadline")
+    EVIDENCE_DUE
+        @goEnum(value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeEvidenceDue")
+    CONTROL_TEST_DUE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeControlTestDue"
+        )
+    OBLIGATION_DUE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeObligationDue"
+        )
+    FINDING_DUE
+        @goEnum(value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeFindingDue")
+    PROCESSING_ACTIVITY_REVIEW
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeProcessingActivityReview"
+        )
+    AI_SYSTEM_REVIEW
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeAiSystemReview"
+        )
+    DOCUMENT_APPROVAL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeDocumentApproval"
+        )
+    DOCUMENT_SIGNATURE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/probo.UpcomingItemTypeDocumentSignature"
+        )
+}
+
+input UpcomingItemFilter {
+    # The member whose items to list. Defaults to the caller. Another
+    # member needs the core:upcoming-item:list-any permission.
+    assigneeId: ID
+    types: [UpcomingItemType!]
+    # Start of the window. Unset keeps every overdue item.
+    from: Datetime
+    # Exclusive end of the window. Unset ends it 90 days after from, or
+    # after now when from is unset or in the past.
+    to: Datetime
+}
+
+type UpcomingItem {
+    type: UpcomingItemType!
+    # Due or review date. A request waiting for a decision uses the date it
+    # was requested.
+    date: Datetime!
+    title: String!
+    status: String
+    # Task, InternalControl, Obligation, Finding, ProcessingActivity,
+    # AiSystem or Document.
+    record: Node!
+}
+
+type UpcomingItemList {
+    # Requests waiting for a decision first, then the rest by date.
+    items: [UpcomingItem!]!
+    # True when the window holds more than the 500 items returned.
+    capped: Boolean!
+}

@@ -253,6 +253,11 @@ const (
 	ActionProcessingActivityDelete  = "core:processing-activity:delete"
 	ActionProcessingActivityPublish = "core:processing-activity:publish"
 
+	// UpcomingItem actions. List reads the caller's own items; list-any
+	// reads the items of another member.
+	ActionUpcomingItemList    = "core:upcoming-item:list"
+	ActionUpcomingItemListAny = "core:upcoming-item:list-any"
+
 	// File actions
 	ActionFileGet    = "core:file:get"
 	ActionFileUpload = "core:file:upload"

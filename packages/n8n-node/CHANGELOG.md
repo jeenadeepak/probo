@@ -4,6 +4,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Upcoming Item resource with Get Many: the dated items a member owns or
+  must decide, filtered by assignee, type and date range
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

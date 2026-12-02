@@ -692,6 +692,84 @@ func (t *Tasks) LoadByOrganizationID(
 	return nil
 }
 
+// LoadOpenByAssignedToIDAndDeadlineRange loads the open tasks assigned to
+// the profile whose deadline is in [from, to), earliest deadline first. A nil
+// from has no lower bound.
+func (t *Tasks) LoadOpenByAssignedToIDAndDeadlineRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	assignedToID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    name,
+    content,
+    state,
+    priority,
+    reference_id,
+    time_estimate,
+    assigned_to_profile_id,
+    deadline,
+    recurrence,
+    rank,
+    priority_rank,
+    created_at,
+    updated_at
+FROM
+    tasks
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND assigned_to_profile_id = @assigned_to_profile_id
+    AND state NOT IN (@done_state, @canceled_state, @duplicate_state)
+    AND deadline IS NOT NULL
+    AND deadline < @to::timestamptz
+    AND CASE
+        WHEN @from::timestamptz IS NULL THEN TRUE
+        ELSE deadline >= @from::timestamptz
+    END
+ORDER BY
+    deadline ASC,
+    id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":        organizationID,
+		"assigned_to_profile_id": assignedToID,
+		"done_state":             TaskStateDone,
+		"canceled_state":         TaskStateCanceled,
+		"duplicate_state":        TaskStateDuplicate,
+		"from":                   from,
+		"to":                     to,
+		"limit":                  limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query open tasks by deadline: %w", err)
+	}
+
+	tasks, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Task])
+	if err != nil {
+		return fmt.Errorf("cannot collect open tasks by deadline: %w", err)
+	}
+
+	*t = tasks
+
+	return nil
+}
+
 func (t *Tasks) CountByInternalControlID(
 	ctx context.Context,
 	conn pg.Querier,

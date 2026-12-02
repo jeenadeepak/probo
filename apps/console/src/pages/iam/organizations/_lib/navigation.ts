@@ -59,6 +59,7 @@ export type NavPermission
     | "canListDataProtectionImpactAssessments"
     | "canListTransferImpactAssessments"
     | "canListStatementsOfApplicability"
+    | "canListUpcomingItems"
     | "canListRightsRequests"
     | "canListAccessReviewCampaigns"
     | "canListAccessReviewSources"

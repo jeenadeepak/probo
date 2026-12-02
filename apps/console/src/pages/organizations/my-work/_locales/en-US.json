@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "My work",
+    "description": "Deadlines, due dates and reviews assigned to you, and the requests waiting for your decision."
+  },
+  "views": {
+    "label": "View",
+    "list": "List",
+    "month": "Month"
+  },
+  "filters": {
+    "types": "Type",
+    "allTypes": "All types",
+    "selectedTypes_one": "{{count}} type",
+    "selectedTypes_other": "{{count}} types",
+    "person": "Person",
+    "me": "Me"
+  },
+  "groups": {
+    "overdue": "Overdue",
+    "waiting": "Waiting for a decision",
+    "nextSevenDays": "Next 7 days",
+    "later": "Later"
+  },
+  "columns": {
+    "type": "Type",
+    "title": "Title",
+    "date": "Date",
+    "status": "Status"
+  },
+  "types": {
+    "taskDeadline": "Task deadline",
+    "evidenceDue": "Evidence due",
+    "controlTestDue": "Control test due",
+    "obligationDue": "Obligation due",
+    "findingDue": "Finding due",
+    "processingActivityReview": "Processing activity review",
+    "aiSystemReview": "AI system review",
+    "documentApproval": "Document approval",
+    "documentSignature": "Document signature",
+    "other": "Other"
+  },
+  "statuses": {
+    "backlog": "Backlog",
+    "todo": "To do",
+    "in_progress": "In progress",
+    "not_implemented": "Not implemented",
+    "implemented": "Implemented",
+    "operating": "Operating",
+    "non_compliant": "Non-compliant",
+    "partially_compliant": "Partially compliant",
+    "compliant": "Compliant",
+    "open": "Open",
+    "active": "Active",
+    "in_development": "In development",
+    "pending": "Pending approval",
+    "requested": "Signature requested"
+  },
+  "values": {
+    "untitled": "Untitled",
+    "requested": "Requested {{date}}"
+  },
+  "capped": "Only the first items are shown. Narrow the type, the person or the month to see the rest.",
+  "empty": {
+    "title": "Nothing coming up",
+    "description": "Due dates and review dates assigned to you, and the requests waiting for your decision, show up here.",
+    "filteredTitle": "No items match these filters",
+    "filteredDescription": "Change or clear the filters to see more items.",
+    "clear": "Clear filters"
+  },
+  "calendar": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today"
+  }
+}

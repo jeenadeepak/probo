@@ -465,6 +465,89 @@ WHERE
 	return nil
 }
 
+// LoadByDataProtectionOfficerIDAndNextReviewDateRange loads the processing
+// activities whose data protection officer is the profile and whose next
+// review date, read as UTC midnight, is in [from, to), earliest first. A nil
+// from has no lower bound.
+func (p *ProcessingActivities) LoadByDataProtectionOfficerIDAndNextReviewDateRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	dataProtectionOfficerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	name,
+	purpose,
+	data_subject_category,
+	personal_data_category,
+	special_or_criminal_data,
+	consent_evidence_link,
+	lawful_basis,
+	recipients,
+	location,
+	international_transfers,
+	transfer_safeguards,
+	retention_period,
+	security_measures,
+	data_protection_impact_assessment_needed,
+	transfer_impact_assessment_needed,
+	last_review_date,
+	next_review_date,
+	role,
+	dpo_profile_id,
+	created_at,
+	updated_at
+FROM
+	processing_activities
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND dpo_profile_id = @dpo_profile_id
+	AND next_review_date IS NOT NULL
+	AND (next_review_date::timestamp AT TIME ZONE 'UTC') < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE (next_review_date::timestamp AT TIME ZONE 'UTC') >= @from::timestamptz
+	END
+ORDER BY
+	next_review_date ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"dpo_profile_id":  dataProtectionOfficerID,
+		"from":            from,
+		"to":              to,
+		"limit":           limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query processing activities by next review date: %w", err)
+	}
+
+	processingActivities, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[ProcessingActivity])
+	if err != nil {
+		return fmt.Errorf("cannot collect processing activities by next review date: %w", err)
+	}
+
+	*p = processingActivities
+
+	return nil
+}
+
 func (p *ProcessingActivity) Insert(
 	ctx context.Context,
 	conn pg.Tx,

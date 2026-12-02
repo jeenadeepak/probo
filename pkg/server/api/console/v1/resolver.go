@@ -347,6 +347,40 @@ func (r *Resolver) listableSearchEntityTypes(ctx context.Context, organizationID
 	return entityTypes, nil
 }
 
+func (r *Resolver) listableUpcomingItemTypes(
+	ctx context.Context,
+	organizationID gid.GID,
+	ownItems bool,
+) ([]probo.UpcomingItemType, error) {
+	identity := authn.IdentityFromContext(ctx)
+	session := authn.SessionFromContext(ctx)
+
+	var sessionID *gid.GID
+	if session != nil {
+		sessionID = &session.ID
+	}
+
+	itemTypes, err := probo.ListableUpcomingItemTypes(
+		ctx,
+		r.iam.Authorizer,
+		identity.ID,
+		sessionID,
+		organizationID,
+		ownItems,
+	)
+	if err != nil {
+		if _, ok := errors.AsType[*iam.ErrAssumptionRequired](err); ok {
+			return nil, gqlx.AssumptionRequired(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot list upcoming item types", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return itemTypes, nil
+}
+
 func (r *Resolver) treatmentPlanNetScores(
 	ctx context.Context,
 	obj *types.TreatmentPlan,

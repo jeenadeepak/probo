@@ -69,7 +69,8 @@ function isGovernanceVisible(permissions: NavPermissions): boolean {
     || permissions.canListAudits
     || permissions.canListFindings
     || permissions.canListDocuments
-    || permissions.canListStatementsOfApplicability;
+    || permissions.canListStatementsOfApplicability
+    || permissions.canListUpcomingItems;
 }
 
 function isRiskManagementVisible(permissions: NavPermissions): boolean {
@@ -196,7 +197,10 @@ function governanceHref(organizationId: string, permissions: NavPermissions): st
   if (permissions.canListDocuments) {
     return groupHref(organizationId, "governance", "documents");
   }
-  return groupHref(organizationId, "governance", "statements-of-applicability");
+  if (permissions.canListStatementsOfApplicability) {
+    return groupHref(organizationId, "governance", "statements-of-applicability");
+  }
+  return groupHref(organizationId, "governance", "my-work");
 }
 
 function riskManagementHref(organizationId: string, permissions: NavPermissions): string {

@@ -360,6 +360,82 @@ WHERE
 	return nil
 }
 
+// LoadByOwnerIDAndDueDateRange loads the obligations owned by the profile
+// whose due date, read as UTC midnight, is in [from, to), earliest first. A
+// nil from has no lower bound. Compliant obligations are left out: they
+// need no action by their due date.
+func (os *Obligations) LoadByOwnerIDAndDueDateRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	ownerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	area,
+	source,
+	requirement,
+	actions_to_be_implemented,
+	regulator,
+	owner_profile_id,
+	last_review_date,
+	due_date,
+	status,
+	type,
+	created_at,
+	updated_at
+FROM
+	obligations
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND owner_profile_id = @owner_profile_id
+	AND status != @status_compliant
+	AND due_date IS NOT NULL
+	AND (due_date::timestamp AT TIME ZONE 'UTC') < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE (due_date::timestamp AT TIME ZONE 'UTC') >= @from::timestamptz
+	END
+ORDER BY
+	due_date ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":  organizationID,
+		"owner_profile_id": ownerID,
+		"status_compliant": ObligationStatusCompliant,
+		"from":             from,
+		"to":               to,
+		"limit":            limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query obligations by due date: %w", err)
+	}
+
+	obligations, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Obligation])
+	if err != nil {
+		return fmt.Errorf("cannot collect obligations by due date: %w", err)
+	}
+
+	*os = obligations
+
+	return nil
+}
+
 func (os *Obligations) LoadByRiskID(
 	ctx context.Context,
 	conn pg.Querier,

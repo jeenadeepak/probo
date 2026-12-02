@@ -45,6 +45,7 @@ export const navPermissionsFragment = graphql`
     canListDataProtectionImpactAssessments: permission(action: "core:data-protection-impact-assessment:list")
     canListTransferImpactAssessments: permission(action: "core:transfer-impact-assessment:list")
     canListStatementsOfApplicability: permission(action: "core:statement-of-applicability:list")
+    canListUpcomingItems: permission(action: "core:upcoming-item:list")
     canListRightsRequests: permission(action: "core:rights-request:list")
     canListAccessReviewCampaigns: permission(action: "access-review:campaign:list")
     canListAccessReviewSources: permission(action: "access-review:source:list")

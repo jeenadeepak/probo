@@ -18,6 +18,7 @@ only.
 | `risk-analysis` | Risk analysis diagrams |
 | `treatment-plan` | Treatment plans |
 | `task` | Tasks |
+| `upcoming-item` | Dated items a member owns or must decide |
 | `document` | Documents |
 | `evidence` | Evidence |
 | `audit` | Audits |

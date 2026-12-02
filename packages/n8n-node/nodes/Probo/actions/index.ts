@@ -55,6 +55,7 @@ import * as user from './user';
 import * as risk from './risk';
 import * as statementOfApplicability from './statementOfApplicability';
 import * as treatmentPlan from './treatmentPlan';
+import * as upcomingItem from './upcomingItem';
 import * as task from './task';
 import * as taskComment from './taskComment';
 import * as taskActivity from './taskActivity';
@@ -120,6 +121,7 @@ export const resources: Record<string, ResourceModule> = {
 	taskComment: taskComment as ResourceModule,
 	taskActivity: taskActivity as ResourceModule,
 	treatmentPlan: treatmentPlan as ResourceModule,
+	upcomingItem: upcomingItem as ResourceModule,
 	tia: tia as ResourceModule,
 	compliancePortal: compliancePortal as ResourceModule,
 	thirdParty: thirdParty as ResourceModule,

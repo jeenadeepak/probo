@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -587,6 +588,63 @@ func TestCLI_ListWindow(t *testing.T) {
 
 	assert.Contains(t, session.must("framework", "list", "--help"), "--after")
 	assert.NotContains(t, session.must("connector", "list", "--help"), "--after")
+}
+
+func TestCLI_UpcomingItems(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	name := factory.SafeName("cli-upcoming")
+	deadline := upcomingDay(3)
+
+	taskID := session.mustID(
+		"task", "create",
+		"--org", session.orgID,
+		"--name", name,
+		"--priority", "MEDIUM",
+		"--assigned-to", session.profileID,
+		"--deadline", deadline.Format(time.RFC3339),
+	)
+
+	listed := session.must("upcoming-item", "list", "--org", session.orgID, "--json")
+
+	var items []struct {
+		Type   string `json:"type"`
+		Title  string `json:"title"`
+		Record struct {
+			ID string `json:"id"`
+		} `json:"record"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(listed), &items), "stdout:\n%s", listed)
+
+	found := false
+
+	for _, item := range items {
+		if item.Type == "TASK_DEADLINE" && item.Record.ID == taskID {
+			found = true
+
+			assert.Equal(t, name, item.Title)
+		}
+	}
+
+	assert.True(t, found, "upcoming-item list did not include the task:\n%s", listed)
+
+	table := session.must("upcoming", "ls", "--org", session.orgID, "--type", "TASK_DEADLINE")
+	assert.Contains(t, table, name)
+	assert.Contains(t, table, deadline.Format(time.DateOnly))
+
+	empty := session.must(
+		"upcoming-item", "list",
+		"--org", session.orgID,
+		"--type", "TASK_DEADLINE",
+		"--from", upcomingDay(10).Format(time.DateOnly),
+	)
+	assert.Contains(t, empty, "No upcoming items found.")
+
+	_, stderr, err := session.run("upcoming-item", "list", "--org", session.orgID, "--type", "BIRTHDAY")
+	require.Error(t, err)
+	assert.Contains(t, stderr, `invalid --type value "BIRTHDAY"`)
 }
 
 func TestCLI_EmployeePortalDocuments(t *testing.T) {

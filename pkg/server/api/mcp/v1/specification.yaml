@@ -20083,6 +20083,87 @@ components:
           type: boolean
           description: True when the feedback was delivered
 
+    UpcomingItemType:
+      type: string
+      enum:
+        - TASK_DEADLINE
+        - EVIDENCE_DUE
+        - CONTROL_TEST_DUE
+        - OBLIGATION_DUE
+        - FINDING_DUE
+        - PROCESSING_ACTIVITY_REVIEW
+        - AI_SYSTEM_REVIEW
+        - DOCUMENT_APPROVAL
+        - DOCUMENT_SIGNATURE
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/probo.UpcomingItemType
+
+    UpcomingItem:
+      type: object
+      required:
+        - type
+        - date
+        - title
+        - record_id
+      properties:
+        type:
+          $ref: "#/components/schemas/UpcomingItemType"
+          description: Kind of item
+        date:
+          type: string
+          format: date-time
+          description: Due or review date. A request waiting for the member's decision uses the date it was requested
+        title:
+          type: string
+          description: Title of the record
+        status:
+          type:
+            - string
+            - "null"
+          description: Status of the record, such as the task state or the finding status
+        record_id:
+          $ref: "#/components/schemas/GID"
+          description: ID of the record the item comes from. A task, internal control, obligation, finding, processing activity, AI system or document
+
+    ListUpcomingItemsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        assignee_id:
+          $ref: "#/components/schemas/GID"
+          description: Profile ID of the member whose items to list. Defaults to the caller. Listing another member's items needs the core:upcoming-item:list-any permission
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpcomingItemType"
+          description: Kinds of items to list. Defaults to every kind
+        from:
+          type: string
+          format: date-time
+          description: Start of the window. Unset keeps every overdue item
+        to:
+          type: string
+          format: date-time
+          description: Exclusive end of the window. Unset ends it 90 days after from, or after now when from is unset or in the past
+
+    ListUpcomingItemsOutput:
+      type: object
+      required:
+        - items
+        - capped
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpcomingItem"
+          description: Items waiting for the member's decision first, then the rest by date
+        capped:
+          type: boolean
+          description: True when the window holds more than the 500 items returned
+
 tools:
   - name: listOrganizations
     title: List Organizations
@@ -21740,6 +21821,18 @@ tools:
       $ref: "#/components/schemas/ListTasksInput"
     outputSchema:
       $ref: "#/components/schemas/ListTasksOutput"
+  - name: listUpcomingItems
+    title: List Upcoming Items
+    description: List the dated items of one member in an organization (task deadlines, evidence and control test due dates, obligation and finding due dates, processing activity and AI system reviews) and the document approvals and signatures waiting for the member's decision. Only kinds the caller may list are returned
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListUpcomingItemsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListUpcomingItemsOutput"
   - name: getTask
     title: Get Task
     description: Get a task by ID

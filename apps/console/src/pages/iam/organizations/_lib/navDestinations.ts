@@ -36,6 +36,13 @@ interface NavDestination {
 
 const NAV_DESTINATIONS = [
   {
+    id: "my-work",
+    group: "governance",
+    labelKey: "nav.myWork",
+    path: "my-work",
+    isVisible: permissions => permissions.canListUpcomingItems,
+  },
+  {
     id: "tasks",
     group: "governance",
     labelKey: "nav.tasks",

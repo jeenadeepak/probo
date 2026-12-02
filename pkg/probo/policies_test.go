@@ -157,3 +157,76 @@ func TestCompliancePortalPolicies_EmployeePolicySigning(t *testing.T) {
 		})
 	}
 }
+
+func TestUpcomingItemPolicies(t *testing.T) {
+	t.Parallel()
+
+	organizationID := gid.New(gid.NewTenantID(), 1)
+	evaluator := policy.NewEvaluator()
+	conditionContext := policy.ConditionContext{
+		Principal: map[string]string{
+			"organization_id": organizationID.String(),
+		},
+		Resource: map[string]string{
+			"organization_id": organizationID.String(),
+		},
+	}
+
+	tests := []struct {
+		name         string
+		policy       *policy.Policy
+		listOwn      bool
+		listOfOthers bool
+	}{
+		{
+			name:         "owner",
+			policy:       probo.OwnerPolicy,
+			listOwn:      true,
+			listOfOthers: true,
+		},
+		{
+			name:         "admin",
+			policy:       probo.AdminPolicy,
+			listOwn:      true,
+			listOfOthers: true,
+		},
+		{
+			name:    "viewer",
+			policy:  probo.ViewerPolicy,
+			listOwn: true,
+		},
+		{
+			name:    "auditor",
+			policy:  probo.AuditorPolicy,
+			listOwn: true,
+		},
+		{
+			name:   "employee",
+			policy: probo.EmployeePolicy,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				allowed := func(action string) bool {
+					return evaluator.Evaluate(
+						policy.AuthorizationRequest{
+							Principal:        organizationID,
+							Resource:         organizationID,
+							Action:           action,
+							ConditionContext: conditionContext,
+						},
+						[]*policy.Policy{tt.policy},
+					).IsAllowed()
+				}
+
+				assert.Equal(t, tt.listOwn, allowed(probo.ActionUpcomingItemList))
+				assert.Equal(t, tt.listOfOthers, allowed(probo.ActionUpcomingItemListAny))
+			},
+		)
+	}
+}

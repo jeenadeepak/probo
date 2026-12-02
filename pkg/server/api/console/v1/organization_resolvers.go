@@ -24,6 +24,7 @@ import (
 	"go.probo.inc/probo/pkg/probo"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/riskmanagement"
+	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -1826,6 +1827,71 @@ func (r *organizationResolver) Tasks(ctx context.Context, obj *types.Organizatio
 	}
 
 	return types.NewTaskConnection(page, r, obj.ID, taskFilter), nil
+}
+
+// UpcomingItems is the resolver for the upcomingItems field.
+func (r *organizationResolver) UpcomingItems(ctx context.Context, obj *types.Organization, filter *types.UpcomingItemFilter) (*types.UpcomingItemList, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionUpcomingItemList)
+	if err != nil {
+		return nil, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	viewerProfile, err := r.iam.OrganizationService.GetProfileForIdentityAndOrganization(ctx, identity.ID, obj.ID)
+	if err != nil {
+		if _, ok := errors.AsType[*iam.ErrProfileNotFound](err); ok {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load upcoming items viewer profile", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	req := probo.ListUpcomingItemsRequest{
+		OrganizationID: obj.ID,
+		AssigneeID:     viewerProfile.ID,
+	}
+
+	if filter != nil {
+		req.Types = filter.Types
+		req.From = filter.From
+		req.To = filter.To
+
+		if filter.AssigneeID != nil {
+			req.AssigneeID = *filter.AssigneeID
+		}
+	}
+
+	ownItems := req.AssigneeID == viewerProfile.ID
+	if !ownItems {
+		if _, err := r.authorize(ctx, obj.ID, probo.ActionUpcomingItemListAny); err != nil {
+			return nil, err
+		}
+	}
+
+	req.VisibleTypes, err = r.listableUpcomingItemTypes(ctx, obj.ID, ownItems)
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := r.probo.UpcomingItems.List(ctx, scope, req)
+	if err != nil {
+		if errors.Is(err, probo.ErrUpcomingItemAssigneeNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot list upcoming items", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewUpcomingItemList(items), nil
 }
 
 // AgentExecutions is the resolver for the agentExecutions field.

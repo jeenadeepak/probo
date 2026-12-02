@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Mon travail",
+    "description": "Les échéances et les revues qui vous sont assignées, et les demandes en attente de votre décision."
+  },
+  "views": {
+    "label": "Vue",
+    "list": "Liste",
+    "month": "Mois"
+  },
+  "filters": {
+    "types": "Type",
+    "allTypes": "Tous les types",
+    "selectedTypes_one": "{{count}} type",
+    "selectedTypes_other": "{{count}} types",
+    "person": "Personne",
+    "me": "Moi"
+  },
+  "groups": {
+    "overdue": "En retard",
+    "waiting": "En attente d'une décision",
+    "nextSevenDays": "7 prochains jours",
+    "later": "Plus tard"
+  },
+  "columns": {
+    "type": "Type",
+    "title": "Titre",
+    "date": "Date",
+    "status": "Statut"
+  },
+  "types": {
+    "taskDeadline": "Échéance de tâche",
+    "evidenceDue": "Preuve attendue",
+    "controlTestDue": "Test de contrôle attendu",
+    "obligationDue": "Échéance d'obligation",
+    "findingDue": "Échéance de constat",
+    "processingActivityReview": "Revue d'activité de traitement",
+    "aiSystemReview": "Revue de système d'IA",
+    "documentApproval": "Approbation de document",
+    "documentSignature": "Signature de document",
+    "other": "Autre"
+  },
+  "statuses": {
+    "backlog": "Backlog",
+    "todo": "À faire",
+    "in_progress": "En cours",
+    "not_implemented": "Non mis en œuvre",
+    "implemented": "Mis en œuvre",
+    "operating": "En exploitation",
+    "non_compliant": "Non conforme",
+    "partially_compliant": "Partiellement conforme",
+    "compliant": "Conforme",
+    "open": "Ouvert",
+    "active": "Actif",
+    "in_development": "En développement",
+    "pending": "Approbation en attente",
+    "requested": "Signature demandée"
+  },
+  "values": {
+    "untitled": "Sans titre",
+    "requested": "Demandé le {{date}}"
+  },
+  "capped": "Seuls les premiers éléments sont affichés. Affinez le type, la personne ou le mois pour voir le reste.",
+  "empty": {
+    "title": "Rien à venir",
+    "description": "Les échéances et les dates de revue qui vous sont assignées, et les demandes en attente de votre décision, apparaissent ici.",
+    "filteredTitle": "Aucun élément ne correspond à ces filtres",
+    "filteredDescription": "Modifiez ou effacez les filtres pour voir plus d'éléments.",
+    "clear": "Effacer les filtres"
+  },
+  "calendar": {
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "today": "Aujourd'hui"
+  }
+}

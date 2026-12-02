@@ -347,6 +347,93 @@ WHERE
 	return nil
 }
 
+// LoadOpenByOwnerIDAndDueDateRange loads the open findings owned by the
+// profile whose due date, read as UTC midnight, is in [from, to), earliest
+// first. A nil from has no lower bound.
+func (fs *Findings) LoadOpenByOwnerIDAndDueDateRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	ownerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	kind,
+	reference_id,
+	title,
+	description,
+	source,
+	identified_on,
+	root_cause,
+	corrective_action,
+	owner_id,
+	due_date,
+	status,
+	priority,
+	risk_id,
+	effectiveness_check,
+	created_at,
+	updated_at
+FROM
+	findings
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND owner_id = @owner_id
+	AND status NOT IN (
+		@closed_status,
+		@risk_accepted_status,
+		@mitigated_status,
+		@false_positive_status
+	)
+	AND due_date IS NOT NULL
+	AND (due_date::timestamp AT TIME ZONE 'UTC') < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE (due_date::timestamp AT TIME ZONE 'UTC') >= @from::timestamptz
+	END
+ORDER BY
+	due_date ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":       organizationID,
+		"owner_id":              ownerID,
+		"closed_status":         FindingStatusClosed,
+		"risk_accepted_status":  FindingStatusRiskAccepted,
+		"mitigated_status":      FindingStatusMitigated,
+		"false_positive_status": FindingStatusFalsePositive,
+		"from":                  from,
+		"to":                    to,
+		"limit":                 limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query open findings by due date: %w", err)
+	}
+
+	findings, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Finding])
+	if err != nil {
+		return fmt.Errorf("cannot collect open findings by due date: %w", err)
+	}
+
+	*fs = findings
+
+	return nil
+}
+
 func (f *Finding) Insert(
 	ctx context.Context,
 	conn pg.Tx,

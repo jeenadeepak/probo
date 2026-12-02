@@ -4,6 +4,14 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `upcoming-item list` (alias `upcoming ls`) lists the dated items a
+  member owns or must decide: task deadlines, evidence and test due
+  dates, obligation and finding due dates, processing activity and AI
+  system reviews, and document approvals and signatures waiting for
+  them. `--assignee` lists another member's items for owners and admins
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

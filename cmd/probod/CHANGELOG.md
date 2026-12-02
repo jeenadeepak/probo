@@ -4,6 +4,23 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- A My work page lists the dated items of a member in one place: task
+  deadlines, evidence and control test due dates, obligation and
+  finding due dates, processing activity and AI system reviews, and the
+  document approvals and signatures waiting for their decision. Items
+  are grouped as overdue, waiting for my decision, next 7 days and
+  later, with a month calendar, a type filter and, for owners and
+  admins, a person filter
+- GraphQL `Organization.upcomingItems`, the MCP `listUpcomingItems`
+  tool, `prb upcoming-item list` and the n8n Upcoming Item Get Many
+  operation return the same items, waiting requests first and then by
+  date, capped at 500. A member only gets the kinds of records they may
+  list, and reading another member's items needs the new
+  `core:upcoming-item:list-any` permission, which owners and admins
+  have
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

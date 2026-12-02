@@ -1088,6 +1088,168 @@ WHERE
 	return nil
 }
 
+// LoadByOwnerIDAndNextEvidenceDueRange loads the internal controls owned by
+// the profile whose next evidence is due in [from, to), earliest first. A nil
+// from has no lower bound.
+func (m *InternalControls) LoadByOwnerIDAndNextEvidenceDueRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	ownerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    category,
+    name,
+    description,
+    state,
+    reference_id,
+    code,
+    control_type,
+    nature,
+    operating_mode,
+    operating_frequency,
+    operating_event,
+    evidence_cadence,
+    testing_cadence,
+    next_evidence_due,
+    next_test_due,
+    implementation_status,
+    owner_profile_id,
+    reviewer_profile_id,
+    created_at,
+    updated_at
+FROM
+    internal_controls
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND owner_profile_id = @owner_profile_id
+    AND next_evidence_due IS NOT NULL
+    AND next_evidence_due < @to::timestamptz
+    AND CASE
+        WHEN @from::timestamptz IS NULL THEN TRUE
+        ELSE next_evidence_due >= @from::timestamptz
+    END
+ORDER BY
+    next_evidence_due ASC,
+    id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":  organizationID,
+		"owner_profile_id": ownerID,
+		"from":             from,
+		"to":               to,
+		"limit":            limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query internal controls by next evidence due: %w", err)
+	}
+
+	internalControls, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[InternalControl])
+	if err != nil {
+		return fmt.Errorf("cannot collect internal controls by next evidence due: %w", err)
+	}
+
+	*m = internalControls
+
+	return nil
+}
+
+// LoadByReviewerIDAndNextTestDueRange loads the internal controls reviewed by
+// the profile whose next test is due in [from, to), earliest first. A nil
+// from has no lower bound.
+func (m *InternalControls) LoadByReviewerIDAndNextTestDueRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	reviewerID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    category,
+    name,
+    description,
+    state,
+    reference_id,
+    code,
+    control_type,
+    nature,
+    operating_mode,
+    operating_frequency,
+    operating_event,
+    evidence_cadence,
+    testing_cadence,
+    next_evidence_due,
+    next_test_due,
+    implementation_status,
+    owner_profile_id,
+    reviewer_profile_id,
+    created_at,
+    updated_at
+FROM
+    internal_controls
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND reviewer_profile_id = @reviewer_profile_id
+    AND next_test_due IS NOT NULL
+    AND next_test_due < @to::timestamptz
+    AND CASE
+        WHEN @from::timestamptz IS NULL THEN TRUE
+        ELSE next_test_due >= @from::timestamptz
+    END
+ORDER BY
+    next_test_due ASC,
+    id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":     organizationID,
+		"reviewer_profile_id": reviewerID,
+		"from":                from,
+		"to":                  to,
+		"limit":               limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query internal controls by next test due: %w", err)
+	}
+
+	internalControls, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[InternalControl])
+	if err != nil {
+		return fmt.Errorf("cannot collect internal controls by next test due: %w", err)
+	}
+
+	*m = internalControls
+
+	return nil
+}
+
 func (m *InternalControl) Upsert(
 	ctx context.Context,
 	conn pg.Querier,

@@ -114,6 +114,7 @@ type (
 		DataProtectionImpactAssessments *DataProtectionImpactAssessmentService
 		TransferImpactAssessments       *TransferImpactAssessmentService
 		StatementsOfApplicability       *StatementOfApplicabilityService
+		UpcomingItems                   *UpcomingItemService
 		GeneratedDocuments              *GeneratedDocumentService
 		Files                           *FileService
 		LogExports                      ExportService
@@ -227,6 +228,7 @@ func NewService(
 	svc.DataProtectionImpactAssessments = &DataProtectionImpactAssessmentService{svc: svc}
 	svc.TransferImpactAssessments = &TransferImpactAssessmentService{svc: svc}
 	svc.StatementsOfApplicability = &StatementOfApplicabilityService{svc: svc}
+	svc.UpcomingItems = &UpcomingItemService{svc: svc}
 	svc.GeneratedDocuments = &GeneratedDocumentService{svc: svc}
 	svc.Files = &FileService{svc: svc}
 	svc.LogExports = iamService.LogExports

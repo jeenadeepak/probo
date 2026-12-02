@@ -12791,3 +12791,56 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 		DeletedThirdPartyAgreementID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) ListUpcomingItemsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListUpcomingItemsInput) (*mcp.CallToolResult, types.ListUpcomingItemsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionUpcomingItemList)
+	if err != nil {
+		return nil, types.ListUpcomingItemsOutput{}, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	viewerProfile, err := r.iamSvc.OrganizationService.GetProfileForIdentityAndOrganization(ctx, identity.ID, input.OrganizationID)
+	if err != nil {
+		if _, ok := errors.AsType[*iam.ErrProfileNotFound](err); ok {
+			return nil, types.ListUpcomingItemsOutput{}, mcpx.ErrResourceNotFound
+		}
+
+		return nil, types.ListUpcomingItemsOutput{}, mcpx.MapError(ctx, r.logger, "cannot load upcoming items viewer profile", err)
+	}
+
+	listRequest := probo.ListUpcomingItemsRequest{
+		OrganizationID: input.OrganizationID,
+		AssigneeID:     viewerProfile.ID,
+		Types:          input.Types,
+		From:           input.From,
+		To:             input.To,
+	}
+
+	if input.AssigneeID != nil {
+		listRequest.AssigneeID = *input.AssigneeID
+	}
+
+	ownItems := listRequest.AssigneeID == viewerProfile.ID
+	if !ownItems {
+		if _, err := r.Authorize(ctx, input.OrganizationID, probo.ActionUpcomingItemListAny); err != nil {
+			return nil, types.ListUpcomingItemsOutput{}, err
+		}
+	}
+
+	listRequest.VisibleTypes, err = r.listableUpcomingItemTypes(ctx, input.OrganizationID, ownItems)
+	if err != nil {
+		return nil, types.ListUpcomingItemsOutput{}, err
+	}
+
+	items, err := r.proboSvc.UpcomingItems.List(ctx, scope, listRequest)
+	if err != nil {
+		if errors.Is(err, probo.ErrUpcomingItemAssigneeNotFound) {
+			return nil, types.ListUpcomingItemsOutput{}, probo.ErrUpcomingItemAssigneeNotFound
+		}
+
+		return nil, types.ListUpcomingItemsOutput{}, mcpx.MapError(ctx, r.logger, "cannot list upcoming items", err)
+	}
+
+	return nil, types.NewListUpcomingItemsOutput(items), nil
+}

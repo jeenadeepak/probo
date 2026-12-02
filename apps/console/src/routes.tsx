@@ -45,6 +45,7 @@ import { documentsRoutes } from "./pages/organizations/documents/routes";
 import { employeePortalRoutes } from "./pages/organizations/employee-portal/routes";
 import { findingRoutes } from "./pages/organizations/findings/routes";
 import { internalControlRoutes } from "./pages/organizations/internal-controls/routes";
+import { myWorkRoutes } from "./pages/organizations/my-work/routes";
 import { riskRoutes } from "./pages/organizations/risks/routes";
 import { integrationRoutes } from "./pages/organizations/settings/integrations/routes";
 import { taskRoutes } from "./pages/organizations/tasks/routes";
@@ -214,6 +215,7 @@ const routes = [
           {
             path: "governance",
             children: [
+              ...myWorkRoutes,
               ...frameworkRoutes,
               ...auditRoutes,
               ...findingRoutes,

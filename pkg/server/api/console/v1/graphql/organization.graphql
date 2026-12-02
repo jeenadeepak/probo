@@ -391,6 +391,9 @@ type Organization implements Node {
         filter: TaskFilter
     ): TaskConnection! @goField(forceResolver: true)
 
+    upcomingItems(filter: UpcomingItemFilter): UpcomingItemList!
+        @goField(forceResolver: true)
+
     agentExecutions(
         first: Int
         after: CursorKey

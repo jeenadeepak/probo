@@ -111,3 +111,16 @@ func TestRegisteredOAuth2ScopeRegistries_EvidenceOnControlNotTask(t *testing.T) 
 	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Control}, iam.ActionMembershipProfileList))
 	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Control}, iam.ActionMembershipProfileUpdate))
 }
+
+func TestRegisteredOAuth2ScopeRegistries_UpcomingItems(t *testing.T) {
+	t.Parallel()
+
+	reg := allRegisteredOAuth2ScopeRegistries()
+
+	for _, scope := range []coredata.OAuth2Scope{probo.ScopeV1OrgRead, probo.ScopeV1Org} {
+		assert.True(t, reg.Allows(coredata.OAuth2Scopes{scope}, probo.ActionUpcomingItemList))
+		assert.True(t, reg.Allows(coredata.OAuth2Scopes{scope}, probo.ActionUpcomingItemListAny))
+	}
+
+	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1TaskRead}, probo.ActionUpcomingItemList))
+}

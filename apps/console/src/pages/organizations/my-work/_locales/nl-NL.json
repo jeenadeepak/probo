@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Mijn werk",
+    "description": "Deadlines, vervaldatums en reviews die aan u zijn toegewezen, en de verzoeken die op uw beslissing wachten."
+  },
+  "views": {
+    "label": "Weergave",
+    "list": "Lijst",
+    "month": "Maand"
+  },
+  "filters": {
+    "types": "Type",
+    "allTypes": "Alle typen",
+    "selectedTypes_one": "{{count}} type",
+    "selectedTypes_other": "{{count}} typen",
+    "person": "Persoon",
+    "me": "Ik"
+  },
+  "groups": {
+    "overdue": "Achterstallig",
+    "waiting": "Wacht op een beslissing",
+    "nextSevenDays": "Komende 7 dagen",
+    "later": "Later"
+  },
+  "columns": {
+    "type": "Type",
+    "title": "Titel",
+    "date": "Datum",
+    "status": "Status"
+  },
+  "types": {
+    "taskDeadline": "Taakdeadline",
+    "evidenceDue": "Bewijs verwacht",
+    "controlTestDue": "Controletest verwacht",
+    "obligationDue": "Vervaldatum verplichting",
+    "findingDue": "Vervaldatum bevinding",
+    "processingActivityReview": "Review verwerkingsactiviteit",
+    "aiSystemReview": "Review AI-systeem",
+    "documentApproval": "Documentgoedkeuring",
+    "documentSignature": "Documenthandtekening",
+    "other": "Overig"
+  },
+  "statuses": {
+    "backlog": "Backlog",
+    "todo": "Te doen",
+    "in_progress": "In uitvoering",
+    "not_implemented": "Niet geïmplementeerd",
+    "implemented": "Geïmplementeerd",
+    "operating": "Operationeel",
+    "non_compliant": "Niet conform",
+    "partially_compliant": "Gedeeltelijk conform",
+    "compliant": "Conform",
+    "open": "Open",
+    "active": "Actief",
+    "in_development": "In ontwikkeling",
+    "pending": "Goedkeuring in behandeling",
+    "requested": "Handtekening gevraagd"
+  },
+  "values": {
+    "untitled": "Zonder titel",
+    "requested": "Aangevraagd op {{date}}"
+  },
+  "capped": "Alleen de eerste items worden getoond. Verfijn het type, de persoon of de maand om de rest te zien.",
+  "empty": {
+    "title": "Niets gepland",
+    "description": "Vervaldatums en reviewdatums die aan u zijn toegewezen, en verzoeken die op uw beslissing wachten, verschijnen hier.",
+    "filteredTitle": "Geen items voor deze filters",
+    "filteredDescription": "Wijzig of wis de filters om meer items te zien.",
+    "clear": "Filters wissen"
+  },
+  "calendar": {
+    "previous": "Vorige maand",
+    "next": "Volgende maand",
+    "today": "Vandaag"
+  }
+}

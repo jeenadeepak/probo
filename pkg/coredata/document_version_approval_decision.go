@@ -287,6 +287,86 @@ WHERE
 	return nil
 }
 
+// LoadPendingByApproverIDAndCreatedAtRange loads the pending decisions of the
+// approver on a pending quorum of a document that is not deleted, requested
+// in [from, to), oldest request first. A nil from has no lower bound.
+func (d *DocumentVersionApprovalDecisions) LoadPendingByApproverIDAndCreatedAtRange(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	approverID gid.GID,
+	from *time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	quorum_id,
+	approver_id,
+	state,
+	comment,
+	electronic_signature_id,
+	decided_at,
+	created_at,
+	updated_at
+FROM
+	document_version_approval_decisions
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND approver_id = @approver_id
+	AND state = @pending_state
+	AND created_at < @to::timestamptz
+	AND CASE
+		WHEN @from::timestamptz IS NULL THEN TRUE
+		ELSE created_at >= @from::timestamptz
+	END
+	AND EXISTS (
+		SELECT 1
+		FROM document_version_approval_quorums q
+		INNER JOIN document_versions dv ON dv.id = q.version_id
+		INNER JOIN documents doc ON doc.id = dv.document_id
+		WHERE q.id = document_version_approval_decisions.quorum_id
+			AND q.status = @pending_quorum_status
+			AND doc.deleted_at IS NULL
+	)
+ORDER BY
+	created_at ASC,
+	id ASC
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":       organizationID,
+		"approver_id":           approverID,
+		"pending_state":         DocumentVersionApprovalDecisionStatePending,
+		"pending_quorum_status": DocumentVersionApprovalQuorumStatusPending,
+		"from":                  from,
+		"to":                    to,
+		"limit":                 limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query pending approval decisions by approver: %w", err)
+	}
+
+	decisions, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[DocumentVersionApprovalDecision])
+	if err != nil {
+		return fmt.Errorf("cannot collect pending approval decisions by approver: %w", err)
+	}
+
+	*d = decisions
+
+	return nil
+}
+
 func (d *DocumentVersionApprovalDecision) Insert(
 	ctx context.Context,
 	conn pg.Tx,
