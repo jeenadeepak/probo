@@ -2048,6 +2048,7 @@
     "workspaceSettings": "Werkruimte",
     "context": "Context",
     "webhooks": "Webhooks",
+    "approvals": "Goedkeuringen",
     "slackBot": "SlackBot",
     "taskSynchronization": "Takensynchronisatie",
     "integrations": "INTEGRATIES",

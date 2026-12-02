@@ -67,6 +67,7 @@ export type NavPermission
     | "canListCookieBanners"
     | "canListAuditLogEntries"
     | "canListWebhookSubscriptions"
+    | "canGetDocumentApprovalSettings"
     | "canConnectSlack"
     | "canUninstallSlack"
     | "canListConnectors"

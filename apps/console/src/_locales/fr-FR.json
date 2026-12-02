@@ -2049,6 +2049,7 @@
     "workspaceSettings": "Espace de travail",
     "context": "Contexte",
     "webhooks": "Webhooks",
+    "approvals": "Approbations",
     "slackBot": "SlackBot",
     "taskSynchronization": "Synchronisation des tâches",
     "integrations": "INTÉGRATIONS",

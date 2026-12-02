@@ -1,0 +1,47 @@
+{
+  "page": {
+    "title": "Goedkeuringen",
+    "description": "Regels voor het publiceren en goedkeuren van documenten in deze organisatie.",
+    "notFound": "Organisatie niet gevonden"
+  },
+  "readOnly": "Alleen eigenaren kunnen deze regels wijzigen.",
+  "whoCanApprove": {
+    "title": "Wie mag goedkeuren",
+    "description": "Gecontroleerd wanneer goedkeuring wordt aangevraagd, en opnieuw wanneer iemand goedkeurt.",
+    "blockSelfApproval": {
+      "label": "Zelfgoedkeuring blokkeren",
+      "description": "Wie goedkeuring aanvraagt, kan zichzelf niet als goedkeurder opgeven en de eigen aanvraag niet goedkeuren. Afwijzen kan nog wel."
+    }
+  },
+  "whenRequired": {
+    "title": "Wanneer goedkeuring vereist is",
+    "description": "Geldt voor elke manier van publiceren: de console, de API, MCP, de CLI en n8n.",
+    "majorVersions": {
+      "label": "Alleen hoofdversies",
+      "description": "Een hoofdversie met goedkeurders wacht op hun goedkeuring. Subversies, en hoofdversies die zonder goedkeurders worden gepubliceerd, gaan direct online."
+    },
+    "everyVersion": {
+      "label": "Elke gepubliceerde versie",
+      "description": "Elke versie gaat via een goedkeuring, ook bij bulkpublicatie en gegenereerde documenten zoals registers. Subversies kunnen niet worden gepubliceerd, omdat ze nog niet ter goedkeuring kunnen worden aangeboden."
+    }
+  },
+  "approvers": {
+    "title": "Goedkeurders",
+    "description": "Gecontroleerd wanneer goedkeuring wordt aangevraagd.",
+    "minimumApprovers": {
+      "label": "Minimaal aantal goedkeurders",
+      "description": "Een goedkeuringsaanvraag met minder goedkeurders wordt geweigerd. Tussen 1 en 100.",
+      "invalid": "Voer een geheel getal tussen 1 en 100 in."
+    }
+  },
+  "actions": {
+    "cancel": "Annuleren",
+    "save": "Opslaan"
+  },
+  "messages": {
+    "updated": "Goedkeuringsregels opgeslagen"
+  },
+  "errors": {
+    "update": "De goedkeuringsregels konden niet worden opgeslagen"
+  }
+}

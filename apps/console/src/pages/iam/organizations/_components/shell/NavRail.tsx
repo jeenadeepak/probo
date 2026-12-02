@@ -122,6 +122,7 @@ function isSettingsVisible(
   return permissions.canUpdateOrganization
     || permissions.canGetContext
     || permissions.canListWebhookSubscriptions
+    || permissions.canGetDocumentApprovalSettings
     || (slackbotAvailable && (permissions.canConnectSlack || permissions.canUninstallSlack))
     || permissions.canListConnectors
     || permissions.canListTasks
@@ -255,6 +256,9 @@ function settingsHref(
   }
   if (permissions.canListWebhookSubscriptions) {
     return groupHref(organizationId, "settings", "webhooks");
+  }
+  if (permissions.canGetDocumentApprovalSettings) {
+    return groupHref(organizationId, "settings", "approvals");
   }
   if (slackbotAvailable && (permissions.canConnectSlack || permissions.canUninstallSlack)) {
     return groupHref(organizationId, "settings", "slackbot");

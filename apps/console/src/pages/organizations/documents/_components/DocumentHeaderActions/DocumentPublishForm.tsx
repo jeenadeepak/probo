@@ -32,6 +32,7 @@ import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
 import { Field } from "@probo/ui/src/v2/form/Field";
 import { Textarea } from "@probo/ui/src/v2/form/Textarea";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,7 @@ import type { DocumentPublishForm_document$key } from "#/__generated__/core/Docu
 import type { DocumentPublishReviewCalloutQuery } from "#/__generated__/core/DocumentPublishReviewCalloutQuery.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
 
+import { publishErrorDescription } from "../../_lib/publishErrorDescription";
 import { usePublishDocument } from "../../_lib/usePublishDocument";
 import { documentPublishForm } from "../../variants";
 
@@ -69,6 +71,7 @@ interface DocumentPublishFormProps {
 export function DocumentPublishForm({ documentKey, reviewQueryRef, onDone }: DocumentPublishFormProps) {
   const document = useFragment(documentPublishFormFragment, documentKey);
   const { t } = useTranslation("organizations/documents");
+  const toast = useToast();
   const [publishDocument, isPublishing] = usePublishDocument();
   const [approvers, setApprovers] = useState<Approver[]>(
     () => document.defaultApprovers.map(({ id, fullName }) => ({ id, fullName })),
@@ -106,8 +109,14 @@ export function DocumentPublishForm({ documentKey, reviewQueryRef, onDone }: Doc
           ? t("details.actions.messages.approvalRequested")
           : t("details.actions.messages.published"),
       },
-    ).then(onDone).catch(() => {
-      // Error toast is already shown by useMutation.
+    ).then(onDone, (error: unknown) => {
+      // The dialog stays open, so the approvers can be changed and the
+      // publish tried again.
+      toast.add({
+        title: t("details.actions.errors.publish"),
+        description: publishErrorDescription(error),
+        type: "error",
+      });
     });
   }
 

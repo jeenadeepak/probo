@@ -64,6 +64,11 @@ export async function execute(
 					classification
 					documentType
 					publishedAt
+					publishedBy {
+						id
+						fullName
+						emailAddress
+					}
 					createdAt
 					updatedAt
 					document {

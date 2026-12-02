@@ -39,6 +39,10 @@ query DocumentListApprovalQuorums($id: ID!, $first: Int, $after: CursorKey, $ord
           node {
             id
             status
+            requestedBy {
+              id
+              fullName
+            }
             createdAt
           }
         }
@@ -52,11 +56,19 @@ query DocumentListApprovalQuorums($id: ID!, $first: Int, $after: CursorKey, $ord
 }
 `
 
-type approvalQuorum struct {
-	ID        string `json:"id"`
-	Status    string `json:"status"`
-	CreatedAt string `json:"createdAt"`
-}
+type (
+	profile struct {
+		ID       string `json:"id"`
+		FullName string `json:"fullName"`
+	}
+
+	approvalQuorum struct {
+		ID          string   `json:"id"`
+		Status      string   `json:"status"`
+		RequestedBy *profile `json:"requestedBy"`
+		CreatedAt   string   `json:"createdAt"`
+	}
+)
 
 func NewCmdListApprovalQuorums(f *cmdutil.Factory) *cobra.Command {
 	var (
@@ -127,11 +139,17 @@ func NewCmdListApprovalQuorums(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No approval quorums found.",
 					Noun:       "approval quorums",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "STATUS", "CREATED AT"},
+					Headers:    []string{"ID", "STATUS", "REQUESTED BY", "CREATED AT"},
 					Row: func(q approvalQuorum) ([]string, error) {
+						requestedBy := ""
+						if q.RequestedBy != nil {
+							requestedBy = q.RequestedBy.FullName
+						}
+
 						return []string{
 							q.ID,
 							q.Status,
+							requestedBy,
 							cmdutil.FormatTime(q.CreatedAt),
 						}, nil
 					},

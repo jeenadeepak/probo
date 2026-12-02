@@ -232,6 +232,13 @@ const NAV_DESTINATIONS = [
     isVisible: permissions => permissions.canListWebhookSubscriptions,
   },
   {
+    id: "approvals",
+    group: "settings",
+    labelKey: "nav.approvals",
+    path: "approvals",
+    isVisible: permissions => permissions.canGetDocumentApprovalSettings,
+  },
+  {
     id: "users",
     group: "settings",
     labelKey: "nav.users",

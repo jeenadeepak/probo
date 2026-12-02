@@ -41,6 +41,8 @@ import * as getApprovalDecisionOp from './getApprovalDecision.operation';
 import * as getAllApprovalDecisionsOp from './getAllApprovalDecisions.operation';
 import * as getPendingApprovalsOp from './getPendingApprovals.operation';
 import * as getPendingSignaturesOp from './getPendingSignatures.operation';
+import * as getApprovalSettingsOp from './getApprovalSettings.operation';
+import * as updateApprovalSettingsOp from './updateApprovalSettings.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -95,6 +97,12 @@ export const description: INodeProperties[] = [
 				value: 'getApprovalQuorum',
 				description: 'Get an approval quorum',
 				action: 'Get an approval quorum',
+			},
+			{
+				name: 'Get Approval Settings',
+				value: 'getApprovalSettings',
+				description: "Get the organization's document approval rules",
+				action: 'Get the document approval settings',
 			},
 			{
 				name: 'Get Latest Published Version ID',
@@ -181,6 +189,12 @@ export const description: INodeProperties[] = [
 				action: 'Update a document',
 			},
 			{
+				name: 'Update Approval Settings',
+				value: 'updateApprovalSettings',
+				description: "Update the organization's document approval rules",
+				action: 'Update the document approval settings',
+			},
+			{
 				name: 'Void Approval',
 				value: 'voidApproval',
 				description: 'Void a pending approval request',
@@ -211,6 +225,8 @@ export const description: INodeProperties[] = [
 	...getAllApprovalDecisionsOp.description,
 	...getPendingApprovalsOp.description,
 	...getPendingSignaturesOp.description,
+	...getApprovalSettingsOp.description,
+	...updateApprovalSettingsOp.description,
 ];
 
 export {
@@ -236,4 +252,6 @@ export {
 	getAllApprovalDecisionsOp as getAllApprovalDecisions,
 	getPendingApprovalsOp as getPendingApprovals,
 	getPendingSignaturesOp as getPendingSignatures,
+	getApprovalSettingsOp as getApprovalSettings,
+	updateApprovalSettingsOp as updateApprovalSettings,
 };

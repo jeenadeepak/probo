@@ -109,6 +109,22 @@ func (r *organizationResolver) Context(ctx context.Context, obj *types.Organizat
 	return types.NewOrganizationContext(orgContext), nil
 }
 
+// DocumentApprovalSettings is the resolver for the documentApprovalSettings field.
+func (r *organizationResolver) DocumentApprovalSettings(ctx context.Context, obj *types.Organization) (*types.DocumentApprovalSettings, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentApprovalSettingsGet)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := r.probo.DocumentApprovalSettings.Get(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot get document approval settings", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewDocumentApprovalSettings(settings), nil
+}
+
 // Profiles is the resolver for the profiles field.
 func (r *organizationResolver) Profiles(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ProfileOrderBy, filter *types.ProfileFilter) (*types.ProfileConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionMembershipProfileList); err != nil {

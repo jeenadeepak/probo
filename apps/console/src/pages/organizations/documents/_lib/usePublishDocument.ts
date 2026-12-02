@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useTranslation } from "react-i18next";
 import { graphql } from "relay-runtime";
 
 import type { usePublishDocumentMutation } from "#/__generated__/core/usePublishDocumentMutation.graphql";
@@ -38,9 +37,10 @@ const publishDocumentMutation = graphql`
   }
 `;
 
+// A refused publish is reported by the caller, with the server's message:
+// it names the document approval rule that refused it.
 export function usePublishDocument() {
-  const { t } = useTranslation("organizations/documents");
   return useMutation<usePublishDocumentMutation>(publishDocumentMutation, {
-    errorToast: t("details.actions.errors.publish"),
+    errorToast: false,
   });
 }

@@ -53,6 +53,7 @@ export const navPermissionsFragment = graphql`
     canListCookieBanners: permission(action: "core:cookie-banner:list")
     canListAuditLogEntries: permission(action: "iam:audit-log-entry:list")
     canListWebhookSubscriptions: permission(action: "core:webhook-subscription:list")
+    canGetDocumentApprovalSettings: permission(action: "core:document-approval-settings:get")
     canConnectSlack: permission(action: "core:connector:initiate")
     canUninstallSlack: permission(action: "core:connector:delete")
     canListConnectors: permission(action: "core:connector:list")

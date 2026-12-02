@@ -408,6 +408,12 @@ type DocumentVersion implements Node {
     ): DocumentVersionApprovalQuorumConnection! @goField(forceResolver: true)
 
     publishedAt: Datetime
+    """
+    The member who published the version, or who requested the approval
+    that published it. Null when unknown, as for versions published before
+    it was recorded and for generated documents.
+    """
+    publishedBy: Profile @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -518,6 +524,11 @@ type DocumentVersionApprovalQuorum implements Node {
     id: ID!
     documentVersion: DocumentVersion! @goField(forceResolver: true)
     status: DocumentVersionApprovalQuorumStatus!
+    """
+    The member who requested the approval. Null when unknown, as for
+    requests made before it was recorded and for generated documents.
+    """
+    requestedBy: Profile @goField(forceResolver: true)
     decisions(
         first: Int
         after: CursorKey

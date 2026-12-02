@@ -78,15 +78,28 @@ func (e ErrApprovalDecisionAlreadyMade) Error() string {
 
 var errQuorumPDFClaimLost = errors.New("approval quorum pdf claim lost")
 
+// RequestApproval opens an approval quorum on the version. requestedByID is
+// the membership profile that requests the approval; nil means unknown. The
+// request is checked against the organization's document approval rules.
 func (s *DocumentApprovalService) RequestApproval(
 	ctx context.Context,
 	scope coredata.Scoper,
 	tx pg.Tx,
 	document *coredata.Document,
 	documentVersion *coredata.DocumentVersion,
+	requestedByID *gid.GID,
 	approverIDs []gid.GID,
 	changelog *string,
 ) (*coredata.DocumentVersionApprovalQuorum, error) {
+	settings, err := loadDocumentApprovalSettings(ctx, tx, scope, document.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := ensureApprovalRequestAllowed(settings, requestedByID, approverIDs); err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 
 	if changelog != nil && documentVersion.Changelog != *changelog {
@@ -103,6 +116,7 @@ func (s *DocumentApprovalService) RequestApproval(
 		OrganizationID: document.OrganizationID,
 		VersionID:      documentVersion.ID,
 		Status:         coredata.DocumentVersionApprovalQuorumStatusPending,
+		RequestedByID:  requestedByID,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
@@ -126,6 +140,8 @@ func (s *DocumentApprovalService) RequestApproval(
 // document's saved default approvers are honoured: if the document has any,
 // an approval is requested for it; otherwise it is published as a major
 // bump. Documents with no draft (or already pending approval) are skipped.
+// The organization's document approval rules apply to each document, and a
+// refusal fails the whole bulk publish.
 func (s *DocumentApprovalService) BulkPublishVersions(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -184,6 +200,7 @@ func (s *DocumentApprovalService) BulkPublishVersions(
 						ApproverIDs:     approverIDs,
 						Changelog:       req.Changelog,
 						IgnoreUnchanged: true,
+						IdentityID:      req.IdentityID,
 					},
 				)
 				if err != nil {
@@ -255,6 +272,12 @@ func (s *DocumentApprovalService) Approve(
 				return &ErrApprovalDecisionAlreadyMade{}
 			}
 
+			// Checked before the approval PDF is rendered, and again in
+			// the transaction that records the decision.
+			if err := ensureNotSelfApproval(ctx, conn, scope, quorum, profile.ID); err != nil {
+				return err
+			}
+
 			return nil
 		},
 	)
@@ -320,6 +343,10 @@ func (s *DocumentApprovalService) Approve(
 
 			if decision.State != coredata.DocumentVersionApprovalDecisionStatePending {
 				return &ErrApprovalDecisionAlreadyMade{}
+			}
+
+			if err := ensureNotSelfApproval(ctx, tx, scope, quorum, approverID); err != nil {
+				return err
 			}
 
 			if err := fileRecord.Insert(ctx, tx, scope); err != nil {
@@ -1276,7 +1303,7 @@ func (s *DocumentApprovalService) maybeApproveQuorum(
 		return fmt.Errorf("cannot update quorum: %w", err)
 	}
 
-	version, err := s.publishVersion(ctx, scope, tx, quorum.VersionID)
+	version, err := s.publishVersion(ctx, scope, tx, quorum.VersionID, quorum.RequestedByID)
 	if err != nil {
 		return fmt.Errorf("cannot publish version: %w", err)
 	}
@@ -1312,15 +1339,21 @@ func (s *DocumentApprovalService) maybeApproveQuorum(
 	return nil
 }
 
+// publishVersion publishes a version whose approval quorum completed.
+// publishedByID, the member who requested the approval, is recorded as the
+// publisher; nil means unknown.
 func (s *DocumentApprovalService) publishVersion(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	versionID gid.GID,
+	publishedByID *gid.GID,
 ) (*coredata.DocumentVersion, error) {
 	version := &coredata.DocumentVersion{}
 	if err := version.LoadByID(ctx, tx, scope, versionID); err != nil {
 		return nil, fmt.Errorf("cannot load document version: %w", err)
 	}
+
+	version.PublishedByID = publishedByID
 
 	document := &coredata.Document{}
 	if err := document.LoadByID(ctx, tx, scope, version.DocumentID); err != nil {

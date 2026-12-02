@@ -94,6 +94,7 @@ type (
 		ThirdParties                    *ThirdPartyService
 		Documents                       *DocumentService
 		DocumentApprovals               *DocumentApprovalService
+		DocumentApprovalSettings        *DocumentApprovalSettingsService
 		Controls                        *ControlService
 		Risks                           *RiskService
 		ThirdPartyComplianceReports     *ThirdPartyComplianceReportService
@@ -189,6 +190,7 @@ func NewService(
 		svc:               svc,
 		html2pdfConverter: html2pdfConverter,
 	}
+	svc.DocumentApprovalSettings = &DocumentApprovalSettingsService{svc: svc}
 	svc.Organizations = &OrganizationService{
 		svc: svc,
 		fileValidator: filevalidation.NewValidator(

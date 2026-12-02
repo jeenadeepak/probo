@@ -108,6 +108,9 @@ const documentApprovalsDecisionsFragment = graphql`
     filter: { type: "DocumentVersionApprovalDecisionFilter", defaultValue: null }
   ) {
     id
+    requestedBy {
+      fullName
+    }
     allDecisions: decisions(first: 0) {
       totalCount
     }
@@ -366,6 +369,11 @@ function DocumentApprovalDecisions({
 
   return (
     <>
+      {quorum.requestedBy != null && (
+        <Text size={1} color="faint">
+          {t("details.approvals.requestedBy", { name: quorum.requestedBy.fullName })}
+        </Text>
+      )}
       {(quorum.allDecisions.totalCount > cardListPageSize || query !== "") && (
         <TextField
           size={1}

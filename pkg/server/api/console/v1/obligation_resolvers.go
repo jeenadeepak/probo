@@ -128,6 +128,10 @@ func (r *mutationResolver) PublishObligationList(ctx context.Context, input type
 		input.Minor,
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

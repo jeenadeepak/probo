@@ -635,6 +635,32 @@ func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *type
 	return types.NewDocumentVersionApprovalQuorumConnection(p, r, obj.ID), nil
 }
 
+// PublishedBy is the resolver for the publishedBy field.
+func (r *documentVersionResolver) PublishedBy(ctx context.Context, obj *types.DocumentVersion) (*types.Profile, error) {
+	if obj.PublishedBy == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.PublishedBy.ID, iam.ActionMembershipProfileGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	profile, err := loaders.Profile.Load(ctx, obj.PublishedBy.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get publisher profile", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewProfile(profile), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *documentVersionResolver) Permission(ctx context.Context, obj *types.DocumentVersion, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
@@ -780,6 +806,32 @@ func (r *documentVersionApprovalQuorumResolver) DocumentVersion(ctx context.Cont
 	}
 
 	return types.NewDocumentVersion(documentVersion), nil
+}
+
+// RequestedBy is the resolver for the requestedBy field.
+func (r *documentVersionApprovalQuorumResolver) RequestedBy(ctx context.Context, obj *types.DocumentVersionApprovalQuorum) (*types.Profile, error) {
+	if obj.RequestedBy == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.RequestedBy.ID, iam.ActionMembershipProfileGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	profile, err := loaders.Profile.Load(ctx, obj.RequestedBy.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get approval requester profile", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewProfile(profile), nil
 }
 
 // Decisions is the resolver for the decisions field.
@@ -1317,6 +1369,8 @@ func (r *mutationResolver) PublishDocument(ctx context.Context, input types.Publ
 		return nil, err
 	}
 
+	identity := authn.IdentityFromContext(ctx)
+
 	result, err := r.probo.Documents.PublishVersion(
 		ctx, scope,
 		probo.PublishDocumentRequest{
@@ -1324,9 +1378,14 @@ func (r *mutationResolver) PublishDocument(ctx context.Context, input types.Publ
 			Minor:       input.Minor,
 			ApproverIDs: input.ApproverIds,
 			Changelog:   input.Changelog,
+			IdentityID:  identity.ID,
 		},
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errArchived, ok := errors.AsType[*collaboration.ErrDocumentArchived](err); ok {
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
@@ -1382,15 +1441,22 @@ func (r *mutationResolver) BulkPublishDocuments(ctx context.Context, input types
 		}
 	}
 
+	identity := authn.IdentityFromContext(ctx)
+
 	versions, documents, err := r.probo.DocumentApprovals.BulkPublishVersions(
 		ctx, scope,
 		probo.BulkPublishVersionsRequest{
 			DocumentIDs: input.DocumentIds,
 			Minor:       input.Minor,
 			Changelog:   input.Changelog,
+			IdentityID:  identity.ID,
 		},
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
 		}
@@ -1791,6 +1857,10 @@ func (r *mutationResolver) ApproveDocumentVersion(ctx context.Context, input typ
 		SignerUA:          httpReq.UserAgent(),
 	})
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errArchived, ok := errors.AsType[*collaboration.ErrDocumentArchived](err); ok {
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}

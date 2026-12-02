@@ -34,6 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -154,5 +155,26 @@ func TestMapError(t *testing.T) {
 		gotError, ok := errors.AsType[*validator.ValidationError](got)
 		require.True(t, ok)
 		assert.Equal(t, validationError, gotError)
+	})
+
+	t.Run("document approval rules", func(t *testing.T) {
+		t.Parallel()
+
+		ruleErrors := []error{
+			&probo.ErrApprovalRequired{},
+			&probo.ErrNotEnoughApprovers{Minimum: 2},
+			&probo.ErrSelfApprovalNotAllowed{},
+		}
+
+		for _, ruleErr := range ruleErrors {
+			got := mcpx.MapError(
+				ctx,
+				logger,
+				"cannot publish document",
+				fmt.Errorf("cannot publish version: %w", ruleErr),
+			)
+
+			assert.Equal(t, ruleErr, got)
+		}
 	})
 }

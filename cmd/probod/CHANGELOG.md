@@ -4,6 +4,24 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Document approval rules for each organization: require an approval to
+  publish a version, a minimum number of approvers for each approval
+  request, and blocking self-approval. Every rule is off by default.
+  Owners change the rules in the console under Settings › Approvals, in
+  GraphQL and in MCP, and admins, viewers and auditors can read them.
+  The rules also apply to bulk publish and to generated documents. While
+  approval is required, minor versions cannot be published, as they
+  cannot be sent for approval yet. When a rule refuses a publish, the
+  console shows the reason
+- Document versions record the member who published them, and approval
+  requests the member who requested them: `publishedBy` and
+  `requestedBy` in GraphQL, `published_by_id` and `requested_by_id` in
+  MCP, and Published by and Requested by on the console document page.
+  Versions and requests made before this release, and generated
+  documents, leave them empty
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

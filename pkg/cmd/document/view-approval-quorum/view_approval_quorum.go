@@ -40,6 +40,10 @@ query DocumentViewApprovalQuorum($id: ID!) {
         id
       }
       status
+      requestedBy {
+        id
+        fullName
+      }
       createdAt
       updatedAt
     }
@@ -54,7 +58,11 @@ type viewResponse struct {
 		DocumentVersion struct {
 			ID string `json:"id"`
 		} `json:"documentVersion"`
-		Status    string `json:"status"`
+		Status      string `json:"status"`
+		RequestedBy *struct {
+			ID       string `json:"id"`
+			FullName string `json:"fullName"`
+		} `json:"requestedBy"`
 		CreatedAt string `json:"createdAt"`
 		UpdatedAt string `json:"updatedAt"`
 	} `json:"node"`
@@ -126,6 +134,10 @@ func NewCmdViewApprovalQuorum(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("ID:"), q.ID)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Version ID:"), q.DocumentVersion.ID)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), q.Status)
+
+			if q.RequestedBy != nil {
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Requested by:"), q.RequestedBy.FullName, q.RequestedBy.ID)
+			}
 
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(q.CreatedAt))

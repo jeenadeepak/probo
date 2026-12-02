@@ -39,6 +39,8 @@ import type { PublishDocumentsDialog_bulkPublishMutation } from "#/__generated__
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
 import { z } from "#/lib/zod";
 
+import { publishErrorDescription } from "../_lib/publishErrorDescription";
+
 type Props = {
   documentIds: string[];
   children: ReactNode;
@@ -119,9 +121,11 @@ export function PublishDocumentsDialog({
         onSave();
       },
       onError(error) {
+        // The server's message names the document approval rule that
+        // refused the publish.
         toast.add({
-          title: t("publishDocumentsDialog.errors.title"),
-          description: error.message,
+          title: t("publishDocumentsDialog.errors.publish"),
+          description: publishErrorDescription(error),
           type: "error",
         });
       },

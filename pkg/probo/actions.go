@@ -148,6 +148,10 @@ const (
 	ActionDocumentVersionApprovalList = "core:document-version:approval-list"
 	ActionDocumentVersionPublish      = "core:document-version:publish"
 
+	// DocumentApprovalSettings actions
+	ActionDocumentApprovalSettingsGet    = "core:document-approval-settings:get"
+	ActionDocumentApprovalSettingsUpdate = "core:document-approval-settings:update"
+
 	// DocumentRevision actions
 	ActionDocumentRevisionGet  = "core:document-revision:get"
 	ActionDocumentRevisionList = "core:document-revision:list"

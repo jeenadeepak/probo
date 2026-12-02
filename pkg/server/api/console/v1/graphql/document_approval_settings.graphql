@@ -1,0 +1,77 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+"""
+Rules the organization applies when its documents are published and
+approved. Every rule is off until an owner changes it.
+"""
+type DocumentApprovalSettings {
+    """
+    When true, the member who requests an approval cannot list themselves
+    as an approver, and cannot approve a request they made. They can still
+    reject it.
+    """
+    blockSelfApproval: Boolean!
+    """
+    When true, a version is published only through an approval: a minor
+    publish and a major publish without approvers are refused.
+    """
+    requireApproval: Boolean!
+    """
+    The fewest approvers an approval request must list, between 1 and 100.
+    """
+    minimumApprovers: Int!
+    """
+    When the settings were last changed. Null while the organization uses
+    the defaults.
+    """
+    updatedAt: Datetime
+}
+
+input UpdateDocumentApprovalSettingsInput {
+    organizationId: ID!
+    """
+    Omit to keep the current value.
+    """
+    blockSelfApproval: Boolean
+    """
+    Omit to keep the current value.
+    """
+    requireApproval: Boolean
+    """
+    Between 1 and 100. Omit to keep the current value.
+    """
+    minimumApprovers: Int
+}
+
+type UpdateDocumentApprovalSettingsPayload {
+    """
+    The organization, so a client can refresh its
+    documentApprovalSettings, which has no id of its own.
+    """
+    organization: Organization!
+    documentApprovalSettings: DocumentApprovalSettings!
+}
+
+extend type Mutation {
+    updateDocumentApprovalSettings(
+        input: UpdateDocumentApprovalSettingsInput!
+    ): UpdateDocumentApprovalSettingsPayload!
+}

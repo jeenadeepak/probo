@@ -4979,6 +4979,8 @@ func formatInternalControlState(state coredata.InternalControlState) string {
 // is always published as a minor version and approvers are ignored. When
 // minor is false a non-empty approverIDs triggers an approval request at
 // (currentMajor+1).0; otherwise the version is published at (currentMajor+1).0.
+// The organization's document approval rules apply. The publisher and the
+// approval requester are not recorded.
 func (s *GeneratedDocumentService) publishOrRequestApproval(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -4990,13 +4992,24 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 	minor bool,
 	now time.Time,
 ) error {
+	if minor {
+		approverIDs = nil
+	}
+
+	if len(approverIDs) == 0 {
+		settings, err := loadDocumentApprovalSettings(ctx, tx, scope, organizationID)
+		if err != nil {
+			return err
+		}
+
+		if settings.RequireApproval {
+			return &ErrApprovalRequired{}
+		}
+	}
+
 	isFirstVersion, err := s.writeGeneratedLiveDocument(ctx, scope, tx, document, version, now)
 	if err != nil {
 		return err
-	}
-
-	if minor {
-		approverIDs = nil
 	}
 
 	status := coredata.DocumentVersionStatusPublished
@@ -5004,7 +5017,7 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 		status = coredata.DocumentVersionStatusPendingApproval
 	}
 
-	snapshot, err := s.svc.Documents.insertSnapshot(ctx, scope, tx, document, minor, status, nil)
+	snapshot, err := s.svc.Documents.insertSnapshot(ctx, scope, tx, document, minor, status, nil, nil)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return fmt.Errorf("a version is pending approval, approve or reject it before publishing a new one: %w", err)
@@ -5026,7 +5039,7 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 			return fmt.Errorf("cannot save default approvers: %w", err)
 		}
 
-		quorum, err := s.svc.DocumentApprovals.RequestApproval(ctx, scope, tx, document, version, approverIDs, nil)
+		quorum, err := s.svc.DocumentApprovals.RequestApproval(ctx, scope, tx, document, version, nil, approverIDs, nil)
 		if err != nil {
 			return fmt.Errorf("cannot request approval: %w", err)
 		}

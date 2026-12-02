@@ -79,7 +79,7 @@ func NewDocumentVersionEdge(documentVersion *coredata.DocumentVersion, orderBy c
 }
 
 func NewDocumentVersion(documentVersion *coredata.DocumentVersion) *DocumentVersion {
-	return &DocumentVersion{
+	result := &DocumentVersion{
 		ID: documentVersion.ID,
 		Document: &Document{
 			ID: documentVersion.DocumentID,
@@ -97,4 +97,10 @@ func NewDocumentVersion(documentVersion *coredata.DocumentVersion) *DocumentVers
 		CreatedAt:      documentVersion.CreatedAt,
 		UpdatedAt:      documentVersion.UpdatedAt,
 	}
+
+	if documentVersion.PublishedByID != nil {
+		result.PublishedBy = &Profile{ID: *documentVersion.PublishedByID}
+	}
+
+	return result
 }

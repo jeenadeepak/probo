@@ -1,0 +1,47 @@
+{
+  "page": {
+    "title": "Approvals",
+    "description": "Rules for publishing and approving documents in this organization.",
+    "notFound": "Organization not found"
+  },
+  "readOnly": "Only owners can change these rules.",
+  "whoCanApprove": {
+    "title": "Who can approve",
+    "description": "Checked when an approval is requested, and again when someone approves.",
+    "blockSelfApproval": {
+      "label": "Block self-approval",
+      "description": "The member who requests an approval cannot list themselves as an approver, and cannot approve their own request. They can still reject it."
+    }
+  },
+  "whenRequired": {
+    "title": "When approval is required",
+    "description": "Applies however a document is published: the console, the API, MCP, the CLI and n8n.",
+    "majorVersions": {
+      "label": "Major versions only",
+      "description": "A major version with approvers waits for their approval. Minor versions, and major versions published without approvers, go out directly."
+    },
+    "everyVersion": {
+      "label": "Every published version",
+      "description": "Every version goes through an approval, including bulk publishing and generated documents such as registers. Minor versions cannot be published, as they cannot be sent for approval yet."
+    }
+  },
+  "approvers": {
+    "title": "Approvers",
+    "description": "Checked when an approval is requested.",
+    "minimumApprovers": {
+      "label": "Minimum number of approvers",
+      "description": "An approval request that lists fewer approvers is refused. Between 1 and 100.",
+      "invalid": "Enter a whole number between 1 and 100."
+    }
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "messages": {
+    "updated": "Approval rules saved"
+  },
+  "errors": {
+    "update": "Could not save the approval rules"
+  }
+}

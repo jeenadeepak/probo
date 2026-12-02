@@ -183,6 +183,11 @@ export function documentVersionSelection(simplify: boolean): string {
 							classification
 							documentType
 							publishedAt
+							publishedBy {
+								id
+								fullName
+								emailAddress
+							}
 							createdAt
 							updatedAt
 							document {

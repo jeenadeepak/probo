@@ -4,6 +4,16 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `document approval-settings view` and `update` read and change the
+  organization's document approval rules: `--block-self-approval`,
+  `--require-approval` and `--minimum-approvers`. Only the flags passed
+  change
+- `document view-version` and `list-versions` show who published a
+  version, and `document view-approval-quorum` and
+  `list-approval-quorums` who requested the approval
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

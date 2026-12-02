@@ -434,6 +434,10 @@ func (r *mutationResolver) PublishDataList(ctx context.Context, input types.Publ
 		input.Minor,
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}
@@ -464,6 +468,10 @@ func (r *mutationResolver) PublishAssetList(ctx context.Context, input types.Pub
 		input.Minor,
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

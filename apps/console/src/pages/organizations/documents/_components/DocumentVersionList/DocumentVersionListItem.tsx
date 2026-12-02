@@ -36,6 +36,9 @@ const documentVersionListItemFragment = graphql`
     minor
     changelog
     publishedAt
+    publishedBy {
+      fullName
+    }
     createdAt
   }
 `;
@@ -76,6 +79,11 @@ export function DocumentVersionListItem({ versionKey, active, onSelect }: Docume
       {version != null && (
         <>
           <Text size={1} color="faint">{formatDate(version.publishedAt ?? version.createdAt)}</Text>
+          {version.publishedBy != null && (
+            <Text size={1} color="faint">
+              {t("details.versions.publishedBy", { name: version.publishedBy.fullName })}
+            </Text>
+          )}
           {version.changelog !== "" && (
             <Text size={1} color="faint" className={changelog()}>{version.changelog}</Text>
           )}

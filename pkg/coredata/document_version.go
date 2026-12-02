@@ -52,6 +52,7 @@ type (
 		FileID          *gid.GID                   `db:"file_id"`
 		PdfAttemptCount int                        `db:"pdf_attempt_count"`
 		PublishedAt     *time.Time                 `db:"published_at"`
+		PublishedByID   *gid.GID                   `db:"published_by_profile_id"`
 		CreatedAt       time.Time                  `db:"created_at"`
 		UpdatedAt       time.Time                  `db:"updated_at"`
 	}
@@ -124,6 +125,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -181,6 +183,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -246,6 +249,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -305,6 +309,7 @@ INSERT INTO document_versions (
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 )
@@ -325,29 +330,31 @@ VALUES (
 	@file_id,
 	@pdf_attempt_count,
 	@published_at,
+	@published_by_profile_id,
 	@created_at,
 	@updated_at
 )
 `
 	args := pgx.StrictNamedArgs{
-		"tenant_id":         scope.GetTenantID(),
-		"id":                dv.ID,
-		"organization_id":   dv.OrganizationID,
-		"document_id":       dv.DocumentID,
-		"title":             dv.Title,
-		"major":             dv.Major,
-		"minor":             dv.Minor,
-		"classification":    dv.Classification,
-		"document_type":     dv.DocumentType,
-		"content":           dv.Content,
-		"changelog":         dv.Changelog,
-		"status":            dv.Status,
-		"orientation":       dv.Orientation,
-		"file_id":           dv.FileID,
-		"pdf_attempt_count": dv.PdfAttemptCount,
-		"published_at":      dv.PublishedAt,
-		"created_at":        dv.CreatedAt,
-		"updated_at":        dv.UpdatedAt,
+		"tenant_id":               scope.GetTenantID(),
+		"id":                      dv.ID,
+		"organization_id":         dv.OrganizationID,
+		"document_id":             dv.DocumentID,
+		"title":                   dv.Title,
+		"major":                   dv.Major,
+		"minor":                   dv.Minor,
+		"classification":          dv.Classification,
+		"document_type":           dv.DocumentType,
+		"content":                 dv.Content,
+		"changelog":               dv.Changelog,
+		"status":                  dv.Status,
+		"orientation":             dv.Orientation,
+		"file_id":                 dv.FileID,
+		"pdf_attempt_count":       dv.PdfAttemptCount,
+		"published_at":            dv.PublishedAt,
+		"published_by_profile_id": dv.PublishedByID,
+		"created_at":              dv.CreatedAt,
+		"updated_at":              dv.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -391,6 +398,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -456,6 +464,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -515,6 +524,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -576,6 +586,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	published_at,
+	published_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -627,6 +638,7 @@ UPDATE document_versions SET
 	status = @status,
 	content = @content,
 	published_at = @published_at,
+	published_by_profile_id = @published_by_profile_id,
 	classification = @classification,
 	document_type = @document_type,
 	orientation = @orientation,
@@ -640,20 +652,21 @@ WHERE %s
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"document_version_id": dv.ID,
-		"title":               dv.Title,
-		"major":               dv.Major,
-		"minor":               dv.Minor,
-		"changelog":           dv.Changelog,
-		"status":              dv.Status,
-		"content":             dv.Content,
-		"published_at":        dv.PublishedAt,
-		"classification":      dv.Classification,
-		"document_type":       dv.DocumentType,
-		"orientation":         dv.Orientation,
-		"file_id":             dv.FileID,
-		"pdf_attempt_count":   dv.PdfAttemptCount,
-		"updated_at":          dv.UpdatedAt,
+		"document_version_id":     dv.ID,
+		"title":                   dv.Title,
+		"major":                   dv.Major,
+		"minor":                   dv.Minor,
+		"changelog":               dv.Changelog,
+		"status":                  dv.Status,
+		"content":                 dv.Content,
+		"published_at":            dv.PublishedAt,
+		"published_by_profile_id": dv.PublishedByID,
+		"classification":          dv.Classification,
+		"document_type":           dv.DocumentType,
+		"orientation":             dv.Orientation,
+		"file_id":                 dv.FileID,
+		"pdf_attempt_count":       dv.PdfAttemptCount,
+		"updated_at":              dv.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
@@ -713,6 +726,7 @@ SELECT
 	dv.file_id,
 	dv.pdf_attempt_count,
 	dv.published_at,
+	dv.published_by_profile_id,
 	dv.created_at,
 	dv.updated_at
 FROM

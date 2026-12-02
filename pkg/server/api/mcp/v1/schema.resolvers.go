@@ -6818,6 +6818,7 @@ func (r *Resolver) PublishDocumentTool(ctx context.Context, req *mcp.CallToolReq
 	}
 
 	svc := r.proboSvc
+	identity := authn.IdentityFromContext(ctx)
 
 	result, err := svc.Documents.PublishVersionWithDefaultApprovers(
 		ctx, scope,
@@ -6825,10 +6826,11 @@ func (r *Resolver) PublishDocumentTool(ctx context.Context, req *mcp.CallToolReq
 			DocumentID: input.DocumentID,
 			Minor:      input.Minor,
 			Changelog:  input.Changelog,
+			IdentityID: identity.ID,
 		},
 	)
 	if err != nil {
-		panic(fmt.Errorf("cannot publish document: %w", err))
+		return nil, types.PublishDocumentOutput{}, mcpx.MapError(ctx, r.logger, "cannot publish document", err)
 	}
 
 	output := types.PublishDocumentOutput{
@@ -12789,5 +12791,46 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 
 	return nil, types.DeleteThirdPartyAgreementOutput{
 		DeletedThirdPartyAgreementID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) GetDocumentApprovalSettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentApprovalSettingsInput) (*mcp.CallToolResult, types.GetDocumentApprovalSettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionDocumentApprovalSettingsGet)
+	if err != nil {
+		return nil, types.GetDocumentApprovalSettingsOutput{}, err
+	}
+
+	settings, err := r.proboSvc.DocumentApprovalSettings.Get(ctx, scope, input.OrganizationID)
+	if err != nil {
+		return nil, types.GetDocumentApprovalSettingsOutput{}, mcpx.MapError(ctx, r.logger, "cannot get document approval settings", err)
+	}
+
+	return nil, types.GetDocumentApprovalSettingsOutput{
+		DocumentApprovalSettings: types.NewDocumentApprovalSettings(settings),
+	}, nil
+}
+
+func (r *Resolver) UpdateDocumentApprovalSettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateDocumentApprovalSettingsInput) (*mcp.CallToolResult, types.UpdateDocumentApprovalSettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionDocumentApprovalSettingsUpdate)
+	if err != nil {
+		return nil, types.UpdateDocumentApprovalSettingsOutput{}, err
+	}
+
+	settings, err := r.proboSvc.DocumentApprovalSettings.Update(
+		ctx,
+		scope,
+		probo.UpdateDocumentApprovalSettingsRequest{
+			OrganizationID:    input.OrganizationID,
+			BlockSelfApproval: input.BlockSelfApproval,
+			RequireApproval:   input.RequireApproval,
+			MinimumApprovers:  input.MinimumApprovers,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateDocumentApprovalSettingsOutput{}, mcpx.MapError(ctx, r.logger, "cannot update document approval settings", err)
+	}
+
+	return nil, types.UpdateDocumentApprovalSettingsOutput{
+		DocumentApprovalSettings: types.NewDocumentApprovalSettings(settings),
 	}, nil
 }

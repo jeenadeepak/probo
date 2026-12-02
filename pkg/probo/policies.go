@@ -41,6 +41,8 @@ var AdminPolicy = policy.NewPolicy(
 	"probo:admin",
 	"Probo Admin",
 	policy.Allow("core:*").WithSID("full-core-access").When(organizationCondition),
+	// Only owners change the document approval rules.
+	policy.Deny(ActionDocumentApprovalSettingsUpdate).WithSID("deny-document-approval-settings-update"),
 ).WithDescription("Probo admin access - can manage core entities")
 
 // ViewerPolicy defines read-only permissions for organization viewers.
@@ -101,6 +103,7 @@ var ViewerPolicy = policy.NewPolicy(
 	).WithSID("entity-read-access").When(organizationCondition),
 
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
+	policy.Allow(ActionDocumentApprovalSettingsGet).WithSID("document-approval-settings-read").When(organizationCondition),
 	policy.Allow(
 		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
 	).WithSID("document-signing").When(organizationCondition),
@@ -126,6 +129,7 @@ var AuditorPolicy = policy.NewPolicy(
 	).WithSID("org-read-access").When(organizationCondition),
 
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
+	policy.Allow(ActionDocumentApprovalSettingsGet).WithSID("document-approval-settings-read").When(organizationCondition),
 
 	policy.Allow(
 		ActionThirdPartyGet, ActionThirdPartyList,

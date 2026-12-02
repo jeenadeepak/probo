@@ -242,6 +242,10 @@ func (r *mutationResolver) PublishRiskList(ctx context.Context, input types.Publ
 		input.Minor,
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

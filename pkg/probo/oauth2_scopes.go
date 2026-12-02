@@ -261,6 +261,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionDocumentRevisionList,
 		ActionDocumentVersionExportPDF,
 		ActionDocumentVersionApprovalList,
+		ActionDocumentApprovalSettingsGet,
 		ActionEmployeeDocumentGet,
 		ActionEmployeeDocumentList,
 		ActionEmployeeDocumentVersionExportPDF,
@@ -283,6 +284,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionDocumentRevisionList,
 		ActionDocumentVersionExportPDF,
 		ActionDocumentVersionApprovalList,
+		ActionDocumentApprovalSettingsGet,
 		ActionEmployeeDocumentGet,
 		ActionEmployeeDocumentList,
 		ActionEmployeeDocumentVersionExportPDF,
@@ -305,6 +307,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionDocumentVersionPublish,
 		ActionDocumentVersionSignatureRequest,
 		ActionDocumentVersionCancelSignature,
+		ActionDocumentApprovalSettingsUpdate,
 	},
 	ScopeV1OrgRead: {
 		ActionOrganizationGet,

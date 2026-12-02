@@ -4,6 +4,15 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Document Get Approval Settings and Update Approval Settings read and
+  change the organization's document approval rules: Block
+  Self-Approval, Require Approval and Minimum Approvers
+- Document Get Version and Get Many Versions return the member who
+  published the version, and Get Approval Quorum and Get Many Approval
+  Quorums the member who requested the approval
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

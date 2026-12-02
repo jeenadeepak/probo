@@ -170,6 +170,7 @@ func NewDocumentVersion(dv *coredata.DocumentVersion) *DocumentVersion {
 		Changelog:      dv.Changelog,
 		Status:         dv.Status,
 		PublishedAt:    dv.PublishedAt,
+		PublishedByID:  dv.PublishedByID,
 		CreatedAt:      dv.CreatedAt,
 		UpdatedAt:      dv.UpdatedAt,
 	}
@@ -233,6 +234,7 @@ func NewDocumentVersionApprovalQuorum(q *coredata.DocumentVersionApprovalQuorum)
 		OrganizationID: q.OrganizationID,
 		VersionID:      q.VersionID,
 		Status:         q.Status,
+		RequestedByID:  q.RequestedByID,
 		CreatedAt:      q.CreatedAt,
 		UpdatedAt:      q.UpdatedAt,
 	}

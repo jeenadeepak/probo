@@ -89,6 +89,11 @@ export async function execute(
 							node {
 								id
 								status
+								requestedBy {
+									id
+									fullName
+									emailAddress
+								}
 								createdAt
 								updatedAt
 								documentVersion {

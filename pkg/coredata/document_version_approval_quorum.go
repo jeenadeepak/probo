@@ -44,6 +44,7 @@ type (
 		PdfAttemptCount int                                 `db:"pdf_attempt_count"`
 		PdfClaimedAt    *time.Time                          `db:"pdf_claimed_at"`
 		Status          DocumentVersionApprovalQuorumStatus `db:"status"`
+		RequestedByID   *gid.GID                            `db:"requested_by_profile_id"`
 		CreatedAt       time.Time                           `db:"created_at"`
 		UpdatedAt       time.Time                           `db:"updated_at"`
 	}
@@ -114,6 +115,7 @@ SELECT
 	pdf_attempt_count,
 	pdf_claimed_at,
 	status,
+	requested_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -162,6 +164,7 @@ SELECT
 	pdf_attempt_count,
 	pdf_claimed_at,
 	status,
+	requested_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -217,6 +220,7 @@ SELECT
 	document_version_approval_quorums.pdf_attempt_count,
 	document_version_approval_quorums.pdf_claimed_at,
 	document_version_approval_quorums.status,
+	document_version_approval_quorums.requested_by_profile_id,
 	document_version_approval_quorums.created_at,
 	document_version_approval_quorums.updated_at
 FROM
@@ -275,6 +279,7 @@ SELECT
 	document_version_approval_quorums.pdf_attempt_count,
 	document_version_approval_quorums.pdf_claimed_at,
 	document_version_approval_quorums.status,
+	document_version_approval_quorums.requested_by_profile_id,
 	document_version_approval_quorums.created_at,
 	document_version_approval_quorums.updated_at
 FROM
@@ -359,6 +364,7 @@ INSERT INTO document_version_approval_quorums (
 	pdf_attempt_count,
 	pdf_claimed_at,
 	status,
+	requested_by_profile_id,
 	created_at,
 	updated_at
 ) VALUES (
@@ -370,22 +376,24 @@ INSERT INTO document_version_approval_quorums (
 	@pdf_attempt_count,
 	@pdf_claimed_at,
 	@status,
+	@requested_by_profile_id,
 	@created_at,
 	@updated_at
 )
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":                q.ID,
-		"tenant_id":         scope.GetTenantID(),
-		"organization_id":   q.OrganizationID,
-		"version_id":        q.VersionID,
-		"file_id":           q.FileID,
-		"pdf_attempt_count": q.PdfAttemptCount,
-		"pdf_claimed_at":    q.PdfClaimedAt,
-		"status":            q.Status,
-		"created_at":        q.CreatedAt,
-		"updated_at":        q.UpdatedAt,
+		"id":                      q.ID,
+		"tenant_id":               scope.GetTenantID(),
+		"organization_id":         q.OrganizationID,
+		"version_id":              q.VersionID,
+		"file_id":                 q.FileID,
+		"pdf_attempt_count":       q.PdfAttemptCount,
+		"pdf_claimed_at":          q.PdfClaimedAt,
+		"status":                  q.Status,
+		"requested_by_profile_id": q.RequestedByID,
+		"created_at":              q.CreatedAt,
+		"updated_at":              q.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, query, args)
@@ -476,6 +484,7 @@ SELECT
 	q.pdf_attempt_count,
 	q.pdf_claimed_at,
 	q.status,
+	q.requested_by_profile_id,
 	q.created_at,
 	q.updated_at
 FROM

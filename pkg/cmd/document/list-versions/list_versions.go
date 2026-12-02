@@ -45,6 +45,10 @@ query DocumentListVersions($id: ID!, $first: Int, $after: CursorKey, $orderBy: D
             documentType
             classification
             publishedAt
+            publishedBy {
+              id
+              fullName
+            }
             createdAt
           }
         }
@@ -58,17 +62,25 @@ query DocumentListVersions($id: ID!, $first: Int, $after: CursorKey, $orderBy: D
 }
 `
 
-type documentVersion struct {
-	ID             string  `json:"id"`
-	Title          string  `json:"title"`
-	Major          int     `json:"major"`
-	Minor          int     `json:"minor"`
-	Status         string  `json:"status"`
-	DocumentType   string  `json:"documentType"`
-	Classification string  `json:"classification"`
-	PublishedAt    *string `json:"publishedAt"`
-	CreatedAt      string  `json:"createdAt"`
-}
+type (
+	profile struct {
+		ID       string `json:"id"`
+		FullName string `json:"fullName"`
+	}
+
+	documentVersion struct {
+		ID             string   `json:"id"`
+		Title          string   `json:"title"`
+		Major          int      `json:"major"`
+		Minor          int      `json:"minor"`
+		Status         string   `json:"status"`
+		DocumentType   string   `json:"documentType"`
+		Classification string   `json:"classification"`
+		PublishedAt    *string  `json:"publishedAt"`
+		PublishedBy    *profile `json:"publishedBy"`
+		CreatedAt      string   `json:"createdAt"`
+	}
+)
 
 func NewCmdListVersions(f *cmdutil.Factory) *cobra.Command {
 	var (
@@ -157,8 +169,13 @@ func NewCmdListVersions(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No versions found.",
 					Noun:       "versions",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "TITLE", "VERSION", "STATUS", "TYPE", "CLASSIFICATION"},
+					Headers:    []string{"ID", "TITLE", "VERSION", "STATUS", "TYPE", "CLASSIFICATION", "PUBLISHED BY"},
 					Row: func(v documentVersion) ([]string, error) {
+						publishedBy := ""
+						if v.PublishedBy != nil {
+							publishedBy = v.PublishedBy.FullName
+						}
+
 						return []string{
 							v.ID,
 							v.Title,
@@ -166,6 +183,7 @@ func NewCmdListVersions(f *cmdutil.Factory) *cobra.Command {
 							v.Status,
 							v.DocumentType,
 							v.Classification,
+							publishedBy,
 						}, nil
 					},
 				},

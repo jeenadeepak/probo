@@ -9255,6 +9255,12 @@ components:
             - "null"
           format: date-time
           description: Published timestamp
+        published_by_id:
+          anyOf:
+            - type: string
+              $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Profile ID of the member who published the version, or who requested the approval that published it. Null when unknown, as for versions published before it was recorded and for generated documents.
         created_at:
           type: string
           format: date-time
@@ -9286,6 +9292,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentVersionApprovalQuorumStatus"
           description: Approval quorum status
+        requested_by_id:
+          anyOf:
+            - type: string
+              $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Profile ID of the member who requested the approval. Null when unknown, as for requests made before it was recorded and for generated documents.
         created_at:
           type: string
           format: date-time
@@ -10856,6 +10868,78 @@ components:
         approval_quorum:
           $ref: "#/components/schemas/DocumentVersionApprovalQuorum"
           description: Set when an approval was requested from the document's default approvers instead of publishing directly.
+
+    DocumentApprovalSettings:
+      type: object
+      required:
+        - organization_id
+        - block_self_approval
+        - require_approval
+        - minimum_approvers
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        block_self_approval:
+          type: boolean
+          description: When true, the member who requests an approval cannot list themselves as an approver, and cannot approve a request they made. They can still reject it.
+        require_approval:
+          type: boolean
+          description: When true, a version is published only through an approval. A minor publish and a major publish without approvers are refused.
+        minimum_approvers:
+          type: integer
+          description: The fewest approvers an approval request must list
+        updated_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the settings were last changed. Null while the organization uses the defaults.
+
+    GetDocumentApprovalSettingsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+
+    GetDocumentApprovalSettingsOutput:
+      type: object
+      required:
+        - document_approval_settings
+      properties:
+        document_approval_settings:
+          $ref: "#/components/schemas/DocumentApprovalSettings"
+
+    UpdateDocumentApprovalSettingsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        block_self_approval:
+          type: boolean
+          description: Block self-approval. Omit to keep the current value.
+        require_approval:
+          type: boolean
+          description: Require an approval to publish a version. Omit to keep the current value.
+        minimum_approvers:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: The fewest approvers an approval request must list, between 1 and 100. Omit to keep the current value.
+
+    UpdateDocumentApprovalSettingsOutput:
+      type: object
+      required:
+        - document_approval_settings
+      properties:
+        document_approval_settings:
+          $ref: "#/components/schemas/DocumentApprovalSettings"
 
     DeleteDocumentInput:
       type: object
@@ -22426,7 +22510,7 @@ tools:
       $ref: "#/components/schemas/RestoreDocumentHistoryOutput"
   - name: publishDocument
     title: Publish Document
-    description: Publish the latest draft of a document. Set minor=true to publish a minor version (no approval flow). When minor=false, providing approver_ids triggers an approval request as a new major version; otherwise the draft is published immediately as a new major version.
+    description: Publish the latest draft of a document. Set minor=true to publish a minor version (no approval flow). When minor=false, providing approver_ids triggers an approval request as a new major version; otherwise the draft is published immediately as a new major version. The organization's document approval rules (see getDocumentApprovalSettings) can refuse the publish.
     hints:
       readonly: false
       destructive: false
@@ -22436,6 +22520,30 @@ tools:
       $ref: "#/components/schemas/PublishDocumentInput"
     outputSchema:
       $ref: "#/components/schemas/PublishDocumentOutput"
+  - name: getDocumentApprovalSettings
+    title: Get Document Approval Settings
+    description: Get the rules the organization applies when its documents are published and approved. An organization that never changed them gets the defaults, with every rule off and a minimum of one approver.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetDocumentApprovalSettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetDocumentApprovalSettingsOutput"
+  - name: updateDocumentApprovalSettings
+    title: Update Document Approval Settings
+    description: Change the rules the organization applies when its documents are published and approved. Only owners can change them. Omitted fields keep their current value.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateDocumentApprovalSettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateDocumentApprovalSettingsOutput"
   - name: deleteDocument
     title: Delete Document
     description: Delete a document

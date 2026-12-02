@@ -1356,6 +1356,7 @@
     },
     "context": "Context",
     "webhooks": "Webhooks",
+    "approvals": "Approvals",
     "slackBot": "SlackBot",
     "taskSynchronization": "Task Synchronization",
     "integrations": "INTEGRATIONS",

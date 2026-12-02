@@ -1,0 +1,47 @@
+{
+  "page": {
+    "title": "Approbations",
+    "description": "Règles de publication et d’approbation des documents de cette organisation.",
+    "notFound": "Organisation introuvable"
+  },
+  "readOnly": "Seuls les propriétaires peuvent modifier ces règles.",
+  "whoCanApprove": {
+    "title": "Qui peut approuver",
+    "description": "Vérifié lorsqu’une approbation est demandée, puis à nouveau lorsque quelqu’un approuve.",
+    "blockSelfApproval": {
+      "label": "Bloquer l’auto-approbation",
+      "description": "Le membre qui demande une approbation ne peut pas se désigner comme approbateur ni approuver sa propre demande. Il peut toujours la rejeter."
+    }
+  },
+  "whenRequired": {
+    "title": "Quand l’approbation est requise",
+    "description": "S’applique quelle que soit la façon de publier : la console, l’API, MCP, la CLI et n8n.",
+    "majorVersions": {
+      "label": "Versions majeures uniquement",
+      "description": "Une version majeure avec des approbateurs attend leur approbation. Les versions mineures, et les versions majeures publiées sans approbateurs, sont publiées directement."
+    },
+    "everyVersion": {
+      "label": "Chaque version publiée",
+      "description": "Chaque version passe par une approbation, y compris la publication groupée et les documents générés comme les registres. Les versions mineures ne peuvent pas être publiées, car elles ne peuvent pas encore être soumises à approbation."
+    }
+  },
+  "approvers": {
+    "title": "Approbateurs",
+    "description": "Vérifié lorsqu’une approbation est demandée.",
+    "minimumApprovers": {
+      "label": "Nombre minimum d’approbateurs",
+      "description": "Une demande d’approbation qui compte moins d’approbateurs est refusée. Entre 1 et 100.",
+      "invalid": "Saisissez un nombre entier entre 1 et 100."
+    }
+  },
+  "actions": {
+    "cancel": "Annuler",
+    "save": "Enregistrer"
+  },
+  "messages": {
+    "updated": "Règles d’approbation enregistrées"
+  },
+  "errors": {
+    "update": "Impossible d’enregistrer les règles d’approbation"
+  }
+}

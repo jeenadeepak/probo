@@ -28,6 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -52,6 +53,18 @@ func MapError(ctx context.Context, logger *log.Logger, message string, err error
 
 	if _, ok := errors.AsType[*iam.ErrAssumptionRequired](err); ok {
 		return ErrAssumptionRequired
+	}
+
+	if errRequired, ok := errors.AsType[*probo.ErrApprovalRequired](err); ok {
+		return errRequired
+	}
+
+	if errNotEnough, ok := errors.AsType[*probo.ErrNotEnoughApprovers](err); ok {
+		return errNotEnough
+	}
+
+	if errSelfApproval, ok := errors.AsType[*probo.ErrSelfApprovalNotAllowed](err); ok {
+		return errSelfApproval
 	}
 
 	switch {

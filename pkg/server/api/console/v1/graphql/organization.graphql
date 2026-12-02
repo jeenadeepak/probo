@@ -119,6 +119,9 @@ type Organization implements Node {
 
     context: OrganizationContext @goField(forceResolver: true)
 
+    documentApprovalSettings: DocumentApprovalSettings!
+        @goField(forceResolver: true)
+
     profiles(
         first: Int
         after: CursorKey

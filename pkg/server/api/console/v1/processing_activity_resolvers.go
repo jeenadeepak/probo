@@ -135,6 +135,10 @@ func (r *mutationResolver) PublishProcessingActivityList(ctx context.Context, in
 		input.Minor,
 	)
 	if err != nil {
+		if errRule := documentApprovalRuleError(ctx, err); errRule != nil {
+			return nil, errRule
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

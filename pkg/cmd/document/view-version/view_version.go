@@ -47,6 +47,10 @@ query DocumentViewVersion($id: ID!) {
       documentType
       classification
       publishedAt
+      publishedBy {
+        id
+        fullName
+      }
       createdAt
       updatedAt
     }
@@ -69,8 +73,12 @@ type viewResponse struct {
 		DocumentType   string  `json:"documentType"`
 		Classification string  `json:"classification"`
 		PublishedAt    *string `json:"publishedAt"`
-		CreatedAt      string  `json:"createdAt"`
-		UpdatedAt      string  `json:"updatedAt"`
+		PublishedBy    *struct {
+			ID       string `json:"id"`
+			FullName string `json:"fullName"`
+		} `json:"publishedBy"`
+		CreatedAt string `json:"createdAt"`
+		UpdatedAt string `json:"updatedAt"`
 	} `json:"node"`
 }
 
@@ -151,6 +159,10 @@ func NewCmdViewVersion(f *cmdutil.Factory) *cobra.Command {
 
 			if v.PublishedAt != nil {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Published:"), cmdutil.FormatTime(*v.PublishedAt))
+			}
+
+			if v.PublishedBy != nil {
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Published by:"), v.PublishedBy.FullName, v.PublishedBy.ID)
 			}
 
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(v.CreatedAt))

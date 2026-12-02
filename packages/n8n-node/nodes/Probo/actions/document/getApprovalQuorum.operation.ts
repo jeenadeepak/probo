@@ -51,6 +51,11 @@ export async function execute(
 				... on DocumentVersionApprovalQuorum {
 					id
 					status
+					requestedBy {
+						id
+						fullName
+						emailAddress
+					}
 					createdAt
 					updatedAt
 					documentVersion {

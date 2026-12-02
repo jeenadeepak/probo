@@ -78,7 +78,10 @@ func NewCmdPublish(f *cmdutil.Factory) *cobra.Command {
 By default, the draft is published as a new major version. Pass --minor to
 publish as a minor version.
 When --approver is set (one or more profile IDs), an approval is requested
-instead of publishing immediately. Approvers are ignored with --minor.`,
+instead of publishing immediately. Approvers are ignored with --minor.
+
+The organization's document approval rules can refuse the publish; see
+prb document approval-settings view.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if flagChangelog == "" {

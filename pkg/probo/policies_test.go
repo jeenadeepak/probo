@@ -157,3 +157,95 @@ func TestCompliancePortalPolicies_EmployeePolicySigning(t *testing.T) {
 		})
 	}
 }
+
+func TestDocumentApprovalSettingsPolicies(t *testing.T) {
+	t.Parallel()
+
+	organizationID := gid.New(gid.NewTenantID(), 1)
+	evaluator := policy.NewEvaluator()
+	conditionContext := policy.ConditionContext{
+		Principal: map[string]string{
+			"organization_id": organizationID.String(),
+		},
+		Resource: map[string]string{
+			"organization_id": organizationID.String(),
+		},
+	}
+
+	tests := []struct {
+		name   string
+		policy *policy.Policy
+		action string
+		want   policy.Decision
+	}{
+		{
+			name:   "owner reads",
+			policy: probo.OwnerPolicy,
+			action: probo.ActionDocumentApprovalSettingsGet,
+			want:   policy.DecisionAllow,
+		},
+		{
+			name:   "owner updates",
+			policy: probo.OwnerPolicy,
+			action: probo.ActionDocumentApprovalSettingsUpdate,
+			want:   policy.DecisionAllow,
+		},
+		{
+			name:   "admin reads",
+			policy: probo.AdminPolicy,
+			action: probo.ActionDocumentApprovalSettingsGet,
+			want:   policy.DecisionAllow,
+		},
+		{
+			name:   "admin is denied the update",
+			policy: probo.AdminPolicy,
+			action: probo.ActionDocumentApprovalSettingsUpdate,
+			want:   policy.DecisionDeny,
+		},
+		{
+			name:   "viewer reads",
+			policy: probo.ViewerPolicy,
+			action: probo.ActionDocumentApprovalSettingsGet,
+			want:   policy.DecisionAllow,
+		},
+		{
+			name:   "viewer cannot update",
+			policy: probo.ViewerPolicy,
+			action: probo.ActionDocumentApprovalSettingsUpdate,
+			want:   policy.DecisionNoMatch,
+		},
+		{
+			name:   "auditor reads",
+			policy: probo.AuditorPolicy,
+			action: probo.ActionDocumentApprovalSettingsGet,
+			want:   policy.DecisionAllow,
+		},
+		{
+			name:   "auditor cannot update",
+			policy: probo.AuditorPolicy,
+			action: probo.ActionDocumentApprovalSettingsUpdate,
+			want:   policy.DecisionNoMatch,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				result := evaluator.Evaluate(
+					policy.AuthorizationRequest{
+						Principal:        organizationID,
+						Resource:         organizationID,
+						Action:           tt.action,
+						ConditionContext: conditionContext,
+					},
+					[]*policy.Policy{tt.policy},
+				)
+
+				assert.Equal(t, tt.want, result.Decision)
+			},
+		)
+	}
+}

@@ -67,7 +67,7 @@ func NewDocumentVersionApprovalQuorumEdge(
 }
 
 func NewDocumentVersionApprovalQuorum(quorum *coredata.DocumentVersionApprovalQuorum) *DocumentVersionApprovalQuorum {
-	return &DocumentVersionApprovalQuorum{
+	result := &DocumentVersionApprovalQuorum{
 		ID: quorum.ID,
 		DocumentVersion: &DocumentVersion{
 			ID: quorum.VersionID,
@@ -76,4 +76,10 @@ func NewDocumentVersionApprovalQuorum(quorum *coredata.DocumentVersionApprovalQu
 		CreatedAt: quorum.CreatedAt,
 		UpdatedAt: quorum.UpdatedAt,
 	}
+
+	if quorum.RequestedByID != nil {
+		result.RequestedBy = &Profile{ID: *quorum.RequestedByID}
+	}
+
+	return result
 }

@@ -134,6 +134,9 @@ type (
 		DocumentIDs []gid.GID
 		Minor       bool
 		Changelog   string
+		// IdentityID is the identity that publishes. It is recorded as the
+		// publisher or the approval requester. Zero means unknown.
+		IdentityID gid.GID
 	}
 
 	PublishDocumentRequest struct {
@@ -142,6 +145,9 @@ type (
 		ApproverIDs     []gid.GID
 		Changelog       string
 		IgnoreUnchanged bool
+		// IdentityID is the identity that publishes. It is recorded as the
+		// publisher or the approval requester. Zero means unknown.
+		IdentityID gid.GID
 	}
 
 	PublishDocumentResult struct {
@@ -484,6 +490,11 @@ func (s *DocumentService) PublishVersionWithDefaultApprovers(
 //
 // A major publish also replaces the document's default approvers with
 // req.ApproverIDs, even when the list is empty.
+//
+// The organization's document approval rules apply: when approval is
+// required, a minor publish and a major publish without approvers are
+// refused, and an approval request must list enough approvers and, when
+// self-approval is blocked, must not list the requester.
 func (s *DocumentService) PublishVersion(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -536,18 +547,6 @@ func (s *DocumentService) publish(
 		return nil, err
 	}
 
-	if req.Minor {
-		document, version, err := s.publishMinor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged)
-		if err != nil {
-			return nil, fmt.Errorf("cannot publish minor version: %w", err)
-		}
-
-		result.Document = document
-		result.Version = version
-
-		return result, nil
-	}
-
 	document := &coredata.Document{}
 	if err := document.LoadByID(ctx, tx, scope, req.DocumentID); err != nil {
 		return nil, fmt.Errorf("cannot load document: %w", err)
@@ -557,13 +556,56 @@ func (s *DocumentService) publish(
 		return nil, &collaboration.ErrDocumentArchived{}
 	}
 
+	settings, err := loadDocumentApprovalSettings(ctx, tx, scope, document.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+
+	actorID, err := membershipProfileIDForIdentity(ctx, tx, scope, document.OrganizationID, req.IdentityID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot resolve publisher profile: %w", err)
+	}
+
+	// A publish without an approval quorum is refused when the organization
+	// requires approval. Bulk publish skips a document unchanged since its
+	// last published version: it puts no version out, so it is not refused.
+	if settings.RequireApproval && (req.Minor || len(req.ApproverIDs) == 0) {
+		if req.IgnoreUnchanged {
+			published, err := s.unchangedPublishedVersion(ctx, scope, tx, document)
+			if err != nil {
+				return nil, err
+			}
+
+			if published != nil {
+				result.Document = document
+				result.Version = published
+
+				return result, nil
+			}
+		}
+
+		return nil, &ErrApprovalRequired{}
+	}
+
+	if req.Minor {
+		publishedDocument, version, err := s.publishMinor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged, actorID)
+		if err != nil {
+			return nil, fmt.Errorf("cannot publish minor version: %w", err)
+		}
+
+		result.Document = publishedDocument
+		result.Version = version
+
+		return result, nil
+	}
+
 	defaultApprovers := &coredata.DocumentDefaultApprovers{}
 	if err := defaultApprovers.MergeByDocumentID(ctx, tx, scope, req.DocumentID, document.OrganizationID, req.ApproverIDs); err != nil {
 		return nil, fmt.Errorf("cannot update default approvers: %w", err)
 	}
 
 	if len(req.ApproverIDs) == 0 {
-		publishedDocument, version, err := s.publishMajor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged)
+		publishedDocument, version, err := s.publishMajor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged, actorID)
 		if err != nil {
 			return nil, fmt.Errorf("cannot publish major version: %w", err)
 		}
@@ -575,31 +617,80 @@ func (s *DocumentService) publish(
 	}
 
 	if req.IgnoreUnchanged {
-		published := &coredata.DocumentVersion{}
+		published, err := s.unchangedPublishedVersion(ctx, scope, tx, document)
+		if err != nil {
+			return nil, err
+		}
 
-		err := published.LoadLatestPublishedVersion(ctx, tx, scope, req.DocumentID)
-		if err == nil {
-			changed, err := s.liveDocumentChanged(ctx, scope, tx, document, published)
-			if err != nil {
-				return nil, err
-			}
+		if published != nil {
+			result.Document = document
+			result.Version = published
 
-			if !changed {
-				result.Document = document
-				result.Version = published
-
-				return result, nil
-			}
-		} else if !errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, fmt.Errorf("cannot load published version: %w", err)
+			return result, nil
 		}
 	}
 
-	if err := s.requestMajorApproval(ctx, scope, tx, req, document, result); err != nil {
+	if err := s.requestMajorApproval(ctx, scope, tx, req, document, actorID, result); err != nil {
 		return nil, fmt.Errorf("cannot request major approval: %w", err)
 	}
 
 	return result, nil
+}
+
+// unchangedPublishedVersion returns the document's latest published version
+// when the live document has not changed since, and nil when it changed or
+// was never published.
+func (s *DocumentService) unchangedPublishedVersion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	tx pg.Tx,
+	document *coredata.Document,
+) (*coredata.DocumentVersion, error) {
+	published := &coredata.DocumentVersion{}
+	if err := published.LoadLatestPublishedVersion(ctx, tx, scope, document.ID); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot load published version: %w", err)
+	}
+
+	changed, err := s.liveDocumentChanged(ctx, scope, tx, document, published)
+	if err != nil {
+		return nil, err
+	}
+
+	if changed {
+		return nil, nil
+	}
+
+	return published, nil
+}
+
+// membershipProfileIDForIdentity returns the membership profile of the
+// identity in the organization. It returns nil when the identity is zero or
+// has no profile in the organization.
+func membershipProfileIDForIdentity(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	identityID gid.GID,
+) (*gid.GID, error) {
+	if identityID == gid.Nil {
+		return nil, nil
+	}
+
+	profile := &coredata.MembershipProfile{}
+	if err := profile.LoadByIdentityIDAndOrganizationID(ctx, conn, scope, identityID, organizationID); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot load membership profile: %w", err)
+	}
+
+	return &profile.ID, nil
 }
 
 func (s *DocumentService) requestMajorApproval(
@@ -608,6 +699,7 @@ func (s *DocumentService) requestMajorApproval(
 	tx pg.Tx,
 	req PublishDocumentRequest,
 	document *coredata.Document,
+	requestedByID *gid.GID,
 	result *PublishDocumentResult,
 ) error {
 	profiles := &coredata.MembershipProfiles{}
@@ -630,12 +722,13 @@ func (s *DocumentService) requestMajorApproval(
 		false,
 		coredata.DocumentVersionStatusPendingApproval,
 		&req.Changelog,
+		nil,
 	)
 	if err != nil {
 		return err
 	}
 
-	quorum, err := s.svc.DocumentApprovals.RequestApproval(ctx, scope, tx, document, version, req.ApproverIDs, &req.Changelog)
+	quorum, err := s.svc.DocumentApprovals.RequestApproval(ctx, scope, tx, document, version, requestedByID, req.ApproverIDs, &req.Changelog)
 	if err != nil {
 		return fmt.Errorf("cannot request approval: %w", err)
 	}
@@ -3264,6 +3357,8 @@ func (s *DocumentService) liveDocumentChanged(
 	return changed, nil
 }
 
+// insertSnapshot inserts a version from the live document. publishedByID is
+// recorded as the publisher when status is published; nil means unknown.
 func (s *DocumentService) insertSnapshot(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -3272,6 +3367,7 @@ func (s *DocumentService) insertSnapshot(
 	minor bool,
 	status coredata.DocumentVersionStatus,
 	changelog *string,
+	publishedByID *gid.GID,
 ) (*coredata.DocumentVersion, error) {
 	content, err := s.collaboration.MaterializedContent(ctx, scope, tx, document.ID, document.Content)
 	if err != nil {
@@ -3302,6 +3398,7 @@ func (s *DocumentService) insertSnapshot(
 
 	if status == coredata.DocumentVersionStatusPublished {
 		version.PublishedAt = &now
+		version.PublishedByID = publishedByID
 		document.CurrentPublishedMajor = &major
 		document.CurrentPublishedMinor = &minorNumber
 		document.UpdatedAt = now
@@ -3372,7 +3469,7 @@ func (s *DocumentService) finalizePublish(
 // publishMajor publishes the document's draft as a new major version
 // (currentMajor+1.0) and emits the version-published webhook. ignoreExisting is
 // set by bulk publish to treat an already-published version as an idempotent
-// no-op.
+// no-op. publishedByID is recorded as the publisher; nil means unknown.
 func (s *DocumentService) publishMajor(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -3380,6 +3477,7 @@ func (s *DocumentService) publishMajor(
 	documentID gid.GID,
 	changelog *string,
 	ignoreExisting bool,
+	publishedByID *gid.GID,
 ) (*coredata.Document, *coredata.DocumentVersion, error) {
 	document := &coredata.Document{}
 	if err := document.LoadByID(ctx, tx, scope, documentID); err != nil {
@@ -3420,6 +3518,7 @@ func (s *DocumentService) publishMajor(
 		false,
 		coredata.DocumentVersionStatusPublished,
 		changelog,
+		publishedByID,
 	)
 	if err != nil {
 		return nil, nil, err
@@ -3563,7 +3662,8 @@ func (s *DocumentService) cancelPreviousMajorSignatureRequestsInTx(
 
 // publishMinor publishes the document's draft as a minor version and emits the
 // version-published webhook. ignoreExisting is set by bulk publish to treat an
-// already-published version as an idempotent no-op.
+// already-published version as an idempotent no-op. publishedByID is recorded
+// as the publisher; nil means unknown.
 func (s *DocumentService) publishMinor(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -3571,6 +3671,7 @@ func (s *DocumentService) publishMinor(
 	documentID gid.GID,
 	changelog *string,
 	ignoreExisting bool,
+	publishedByID *gid.GID,
 ) (*coredata.Document, *coredata.DocumentVersion, error) {
 	document := &coredata.Document{}
 	if err := document.LoadByID(ctx, tx, scope, documentID); err != nil {
@@ -3611,6 +3712,7 @@ func (s *DocumentService) publishMinor(
 		true,
 		coredata.DocumentVersionStatusPublished,
 		changelog,
+		publishedByID,
 	)
 	if err != nil {
 		return nil, nil, err
