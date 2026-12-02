@@ -553,6 +553,94 @@ LIMIT 1;
 	return nil
 }
 
+// LoadComparisonBase loads the version that version is compared with by
+// default: the most recent earlier version of the same document whose
+// approval quorum was approved, or else the most recent earlier published
+// version.
+func (dv *DocumentVersion) LoadComparisonBase(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	version *DocumentVersion,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	document_id,
+	title,
+	major,
+	minor,
+	classification,
+	document_type,
+	content,
+	changelog,
+	status,
+	orientation,
+	file_id,
+	pdf_attempt_count,
+	published_at,
+	created_at,
+	updated_at
+FROM
+	document_versions
+WHERE
+	%s
+	AND document_id = @document_id
+	AND id <> @document_version_id
+	AND created_at < @created_at
+	AND (
+		status = @published_status
+		OR EXISTS (
+			SELECT 1
+			FROM document_version_approval_quorums
+			WHERE
+				document_version_approval_quorums.version_id = document_versions.id
+				AND document_version_approval_quorums.status = @approved_quorum_status
+		)
+	)
+ORDER BY
+	EXISTS (
+		SELECT 1
+		FROM document_version_approval_quorums
+		WHERE
+			document_version_approval_quorums.version_id = document_versions.id
+			AND document_version_approval_quorums.status = @approved_quorum_status
+	) DESC,
+	created_at DESC,
+	id DESC
+LIMIT 1;
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"document_id":            version.DocumentID,
+		"document_version_id":    version.ID,
+		"created_at":             version.CreatedAt,
+		"published_status":       DocumentVersionStatusPublished,
+		"approved_quorum_status": DocumentVersionApprovalQuorumStatusApproved,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query document versions: %w", err)
+	}
+
+	documentVersion, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[DocumentVersion])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect document version: %w", err)
+	}
+
+	*dv = documentVersion
+
+	return nil
+}
+
 func (dv *DocumentVersion) LoadPendingApprovalByDocumentID(
 	ctx context.Context,
 	conn pg.Querier,

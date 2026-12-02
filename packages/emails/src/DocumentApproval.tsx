@@ -28,6 +28,16 @@ const documentList = {
   paddingLeft: '20px',
 };
 
+const documentDetails = 'color:#6b716a;font-size:14px;line-height:20px';
+
+const documentItems = [
+  '{{range .Documents}}<li>',
+  '<a href="{{.URL}}">{{.Title}}</a> ({{.Type}}){{if .Version}}, version {{.Version}}{{end}}',
+  `{{if .BaseVersion}}<br/><span style="${documentDetails}">{{.ChangedSections}} {{if eq .ChangedSections 1}}section{{else}}sections{{end}} changed since version {{.BaseVersion}}</span>{{end}}`,
+  `{{if .Changelog}}<br/><span style="${documentDetails}">Changelog: {{range $index, $line := .ChangelogLines}}{{if $index}}<br/>{{end}}{{$line}}{{end}}</span>{{end}}`,
+  '</li>{{end}}',
+].join('');
+
 export const DocumentApproval = () => {
   return (
     <EmailLayout subject={'Action Required – Please review and approve {{.OrganizationName}} compliance documents'}>
@@ -35,7 +45,7 @@ export const DocumentApproval = () => {
         You're receiving this message because <strong>{'{{.OrganizationName}}'}</strong> has requested your approval on the following documents:
       </Text>
 
-      <ul style={documentList} dangerouslySetInnerHTML={{ __html: '{{range .Documents}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}' }} />
+      <ul style={documentList} dangerouslySetInnerHTML={{ __html: documentItems }} />
 
       <Text style={bodyText}>
         Please take a moment to review them and approve or reject each one by clicking the button below:

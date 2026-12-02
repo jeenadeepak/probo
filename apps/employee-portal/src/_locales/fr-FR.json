@@ -204,7 +204,10 @@
     "nextPage": "Page suivante",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
-    "download": "Télécharger le PDF"
+    "download": "Télécharger le PDF",
+    "view": "Affichage",
+    "changes": "Modifications",
+    "document": "Document complet"
   },
   "documents": {
     "lastUpdated": "Dernière mise à jour",

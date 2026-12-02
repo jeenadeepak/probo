@@ -91,11 +91,38 @@ type (
 		Status         coredata.DocumentVersionStatus
 		Classification coredata.DocumentClassification
 		DocumentType   coredata.DocumentType
+		Changelog      string
 		PublishedAt    *time.Time
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
+
+		// FilterMode is the list the version was read from: a version of an
+		// approvable document is one the viewer is an approver of. It is
+		// empty for a version reached another way.
+		FilterMode EmployeeDocumentFilterMode
 	}
 )
+
+func NewEmployeeDocumentVersion(
+	version *coredata.DocumentVersion,
+	filterMode EmployeeDocumentFilterMode,
+) *EmployeeDocumentVersion {
+	return &EmployeeDocumentVersion{
+		ID:             version.ID,
+		DocumentID:     version.DocumentID,
+		OrganizationID: version.OrganizationID,
+		Major:          version.Major,
+		Minor:          version.Minor,
+		Status:         version.Status,
+		Classification: version.Classification,
+		DocumentType:   version.DocumentType,
+		Changelog:      version.Changelog,
+		PublishedAt:    version.PublishedAt,
+		CreatedAt:      version.CreatedAt,
+		UpdatedAt:      version.UpdatedAt,
+		FilterMode:     filterMode,
+	}
+}
 
 func NewEmployeeDocumentConnection(
 	p *page.Page[*EmployeeDocument, coredata.DocumentOrderField],

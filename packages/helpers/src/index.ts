@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 export { objectKeys, objectEntries, cleanFormData } from "./object";
+export { foldUnchangedBlocks, type RedlineEntry } from "./redline";
 export { avatarColor, avatarInitial } from "./avatar";
 export { sprintf, faviconUrl, slugify, emptyToNull, clampUtf8 } from "./string";
 export {

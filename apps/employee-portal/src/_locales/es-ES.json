@@ -203,7 +203,10 @@
     "nextPage": "Página siguiente",
     "zoomIn": "Ampliar",
     "zoomOut": "Reducir",
-    "download": "Descargar PDF"
+    "download": "Descargar PDF",
+    "view": "Vista",
+    "changes": "Cambios",
+    "document": "Documento completo"
   },
   "documents": {
     "lastUpdated": "Última actualización",

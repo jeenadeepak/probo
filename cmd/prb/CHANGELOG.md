@@ -4,6 +4,13 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `document compare` shows what changed between two versions of a
+  document: property changes and the text inserted, deleted and changed,
+  against the last approved or published version unless `--base` names
+  another
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

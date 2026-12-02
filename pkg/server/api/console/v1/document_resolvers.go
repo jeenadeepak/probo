@@ -635,6 +635,60 @@ func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *type
 	return types.NewDocumentVersionApprovalQuorumConnection(p, r, obj.ID), nil
 }
 
+// ComparisonBase is the resolver for the comparisonBase field.
+func (r *documentVersionResolver) ComparisonBase(ctx context.Context, obj *types.DocumentVersion) (*types.DocumentVersion, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	if err != nil {
+		return nil, err
+	}
+
+	base, err := r.probo.Documents.GetComparisonBase(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get document version comparison base", err)
+	}
+
+	if base == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, base.ID, probo.ActionDocumentVersionGet); err != nil {
+		return nil, err
+	}
+
+	return types.NewDocumentVersion(base), nil
+}
+
+// Changes is the resolver for the changes field.
+func (r *documentVersionResolver) Changes(ctx context.Context, obj *types.DocumentVersion, baseVersionID *gid.GID) (*types.DocumentVersionComparison, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	if err != nil {
+		return nil, err
+	}
+
+	if baseVersionID != nil {
+		if _, err := r.authorize(ctx, *baseVersionID, probo.ActionDocumentVersionGet); err != nil {
+			return nil, err
+		}
+	}
+
+	comparison, err := r.probo.Documents.CompareVersions(ctx, scope, obj.ID, baseVersionID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot compare document versions", err)
+	}
+
+	if comparison == nil {
+		return nil, nil
+	}
+
+	if baseVersionID == nil {
+		if _, err := r.authorize(ctx, comparison.BaseVersion.ID, probo.ActionDocumentVersionGet); err != nil {
+			return nil, err
+		}
+	}
+
+	return types.NewDocumentVersionComparison(comparison), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *documentVersionResolver) Permission(ctx context.Context, obj *types.DocumentVersion, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
@@ -1044,19 +1098,7 @@ func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.Empl
 
 	employeeVersions := make([]*types.EmployeeDocumentVersion, len(versionsPage.Data))
 	for i, v := range versionsPage.Data {
-		employeeVersions[i] = &types.EmployeeDocumentVersion{
-			ID:             v.ID,
-			DocumentID:     obj.ID,
-			OrganizationID: v.OrganizationID,
-			Major:          v.Major,
-			Minor:          v.Minor,
-			Status:         v.Status,
-			Classification: v.Classification,
-			DocumentType:   v.DocumentType,
-			PublishedAt:    v.PublishedAt,
-			CreatedAt:      v.CreatedAt,
-			UpdatedAt:      v.UpdatedAt,
-		}
+		employeeVersions[i] = types.NewEmployeeDocumentVersion(v, obj.FilterMode)
 	}
 
 	p := &page.Page[*types.EmployeeDocumentVersion, coredata.DocumentVersionOrderField]{
@@ -1128,6 +1170,44 @@ func (r *employeeDocumentVersionResolver) ApprovalDecision(ctx context.Context, 
 	}
 
 	return types.NewDocumentVersionApprovalDecision(decision), nil
+}
+
+// ComparisonBase is the resolver for the comparisonBase field.
+func (r *employeeDocumentVersionResolver) ComparisonBase(ctx context.Context, obj *types.EmployeeDocumentVersion) (*types.EmployeeDocumentVersion, error) {
+	scope, err := r.authorizeVersionApprover(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+
+	base, err := r.probo.Documents.GetComparisonBase(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get employee document version comparison base", err)
+	}
+
+	if base == nil {
+		return nil, nil
+	}
+
+	return types.NewEmployeeDocumentVersion(base, ""), nil
+}
+
+// Changes is the resolver for the changes field.
+func (r *employeeDocumentVersionResolver) Changes(ctx context.Context, obj *types.EmployeeDocumentVersion) (*types.DocumentVersionComparison, error) {
+	scope, err := r.authorizeVersionApprover(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+
+	comparison, err := r.probo.Documents.CompareVersions(ctx, scope, obj.ID, nil)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot compare employee document versions", err)
+	}
+
+	if comparison == nil {
+		return nil, nil
+	}
+
+	return types.NewDocumentVersionComparison(comparison), nil
 }
 
 // TotalCount is the resolver for the totalCount field.

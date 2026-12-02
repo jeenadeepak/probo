@@ -34,6 +34,7 @@ import {
 } from "#/pages/_lib/DocumentQueueContext";
 import { useExportEmployeeDocumentPdf } from "#/pages/_lib/useExportEmployeeDocumentPdf";
 
+import { ApprovalDocumentChanges } from "./_components/ApprovalDocumentChanges/ApprovalDocumentChanges";
 import { ApprovalRequestPanel } from "./_components/ApprovalRequestPanel";
 import { useApproveDocumentVersion } from "./_lib/useApproveDocumentVersion";
 import { useRejectDocumentVersion } from "./_lib/useRejectDocumentVersion";
@@ -59,6 +60,10 @@ export const approvalDocumentPageQuery = graphql`
                 id
                 state
               }
+              comparisonBase {
+                id
+              }
+              ...ApprovalDocumentChanges_version
             }
           }
         }
@@ -145,6 +150,9 @@ export function ApprovalDocumentPage({ queryRef }: ApprovalDocumentPageProps) {
     <DocumentWorkspace
       title={document.title}
       dataUri={dataUri}
+      changes={currentVersion && version.comparisonBase != null
+        ? <ApprovalDocumentChanges key={version.id} versionKey={version} />
+        : null}
       history={(
         <DocumentVersionHistory
           viewerKey={data.viewer}

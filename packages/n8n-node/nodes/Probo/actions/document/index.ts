@@ -35,6 +35,7 @@ import * as getSignatureOp from './getSignature.operation';
 import * as getAllSignaturesOp from './getAllSignatures.operation';
 import * as requestSignatureOp from './requestSignature.operation';
 import * as cancelSignatureOp from './cancelSignature.operation';
+import * as compareVersionsOp from './compareVersions.operation';
 import * as getApprovalQuorumOp from './getApprovalQuorum.operation';
 import * as getAllApprovalQuorumsOp from './getAllApprovalQuorums.operation';
 import * as getApprovalDecisionOp from './getApprovalDecision.operation';
@@ -65,6 +66,12 @@ export const description: INodeProperties[] = [
 				value: 'cancelSignature',
 				description: 'Cancel a signature request',
 				action: 'Cancel a document signature request',
+			},
+			{
+				name: 'Compare Versions',
+				value: 'compareVersions',
+				description: 'Compare a document version with an earlier version',
+				action: 'Compare document versions',
 			},
 			{
 				name: 'Create',
@@ -205,6 +212,7 @@ export const description: INodeProperties[] = [
 	...getAllSignaturesOp.description,
 	...requestSignatureOp.description,
 	...cancelSignatureOp.description,
+	...compareVersionsOp.description,
 	...getApprovalQuorumOp.description,
 	...getAllApprovalQuorumsOp.description,
 	...getApprovalDecisionOp.description,
@@ -230,6 +238,7 @@ export {
 	getAllSignaturesOp as getAllSignatures,
 	requestSignatureOp as requestSignature,
 	cancelSignatureOp as cancelSignature,
+	compareVersionsOp as compareVersions,
 	getApprovalQuorumOp as getApprovalQuorum,
 	getAllApprovalQuorumsOp as getAllApprovalQuorums,
 	getApprovalDecisionOp as getApprovalDecision,

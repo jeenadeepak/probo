@@ -4,6 +4,24 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- A document version can be compared with another version of the same
+  document. By default it is compared with the most recent earlier
+  version that was approved, or else the most recent earlier published
+  version. The comparison lists the title, type and classification
+  changes and a redline of the content, block by block and word by
+  word. GraphQL exposes it as `DocumentVersion.changes` and
+  `DocumentVersion.comparisonBase`, and MCP as the
+  `compareDocumentVersions` tool
+- The employee portal opens a pending approval on the changes since the
+  version it is compared with: the changelog, the property changes and
+  the redline, with a switch to the full document. The approvals card
+  of a document in the console shows the same changes
+- Approval request emails name the version under approval, its
+  changelog and how many sections changed since the version it is
+  compared with
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

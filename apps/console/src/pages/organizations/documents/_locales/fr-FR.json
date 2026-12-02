@@ -113,6 +113,29 @@
         "APPROVED": "Approuvé",
         "REJECTED": "Rejeté",
         "VOIDED": "Annulé"
+      },
+      "changes": {
+        "view": "Voir les modifications",
+        "title": "Modifications depuis la version {{major}}.{{minor}}",
+        "titleWithoutBase": "Modifications",
+        "noBase": "Aucune version antérieure approuvée ou publiée ne permet de comparer cette version.",
+        "count_one": "{{count}} section modifiée",
+        "count_other": "{{count}} sections modifiées",
+        "none": "Le contenu n’a pas changé.",
+        "changelog": "Journal des modifications",
+        "properties": "Propriétés",
+        "property": {
+          "TITLE": "Titre",
+          "DOCUMENT_TYPE": "Type",
+          "CLASSIFICATION": "Classification"
+        },
+        "propertyChange": "{{oldValue}} → {{newValue}}",
+        "showUnchanged_one": "Afficher {{count}} section inchangée",
+        "showUnchanged_other": "Afficher {{count}} sections inchangées",
+        "image": "Image",
+        "divider": "Séparateur",
+        "close": "Fermer",
+        "error": "Impossible de charger les modifications."
       }
     },
     "signatories": {

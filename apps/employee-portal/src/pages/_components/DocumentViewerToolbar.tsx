@@ -22,11 +22,15 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   DownloadSimpleIcon,
+  FileTextIcon,
+  GitDiffIcon,
   MagnifyingGlassMinusIcon,
   MagnifyingGlassPlusIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { SegmentedControl } from "@probo/ui/src/v2/SegmentedControl/SegmentedControl";
+import { SegmentedControlItem } from "@probo/ui/src/v2/SegmentedControl/SegmentedControlItem";
 import { Separator } from "@probo/ui/src/v2/Separator/Separator";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import type { ReactNode } from "react";
@@ -38,6 +42,13 @@ import { documentViewerToolbar } from "./variants";
 
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 3;
+
+// What the stage shows: the changes since an earlier version, or the PDF.
+export type DocumentViewerView = "changes" | "document";
+
+function isDocumentViewerView(value: string): value is DocumentViewerView {
+  return value === "changes" || value === "document";
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -98,9 +109,13 @@ interface DocumentViewerToolbarProps {
   dataUri: string | null;
   // File name used when downloading.
   downloadName: string;
+  // The view on the stage, when it can switch between the changes and the
+  // PDF. Null hides the switch.
+  view?: DocumentViewerView | null;
   onScaleChange: (scale: number) => void;
   // Moves the preview by one page in the given direction.
   onMovePage: (direction: 1 | -1) => void;
+  onViewChange?: (view: DocumentViewerView) => void;
 }
 
 // Page navigation, zoom, and download chrome above the PDF stage.
@@ -110,8 +125,10 @@ export function DocumentViewerToolbar({
   scale,
   dataUri,
   downloadName,
+  view = null,
   onScaleChange,
   onMovePage,
+  onViewChange,
 }: DocumentViewerToolbarProps) {
   const { t } = useTranslation();
   const slots = documentViewerToolbar();
@@ -122,14 +139,38 @@ export function DocumentViewerToolbar({
     }
   };
 
-  const pagesReady = numPages > 0;
+  const pagesReady = numPages > 0 && view !== "changes";
 
   return (
     <div className={slots.root()}>
       <div className={slots.start()}>
+        {view != null && (
+          <SegmentedControl
+            size={1}
+            value={view}
+            aria-label={t("viewer.view")}
+            onValueChange={(next) => {
+              if (isDocumentViewerView(next)) {
+                onViewChange?.(next);
+              }
+            }}
+          >
+            <SegmentedControlItem value="changes">
+              <GitDiffIcon />
+              {t("viewer.changes")}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="document">
+              <FileTextIcon />
+              {t("viewer.document")}
+            </SegmentedControlItem>
+          </SegmentedControl>
+        )}
         {pagesReady
           ? (
               <>
+                {view != null && (
+                  <Separator orientation="vertical" className={slots.separator()} />
+                )}
                 <div className={slots.controls()}>
                   <IconButton
                     variant="ghost"

@@ -10609,6 +10609,187 @@ components:
         document_version:
           $ref: "#/components/schemas/DocumentVersion"
 
+    CompareDocumentVersionsInput:
+      type: object
+      required:
+        - version_id
+      properties:
+        version_id:
+          $ref: "#/components/schemas/GID"
+          description: Document version ID
+        base_version_id:
+          $ref: "#/components/schemas/GID"
+          description: >
+            Version of the same document to compare with. Defaults to the
+            comparison base.
+
+    CompareDocumentVersionsOutput:
+      type: object
+      properties:
+        comparison:
+          $ref: "#/components/schemas/DocumentVersionComparison"
+          description: >
+            Absent when base_version_id is omitted and the version has no
+            earlier approved or published version
+
+    DocumentVersionComparison:
+      type: object
+      required:
+        - base_version
+        - version
+        - property_changes
+        - blocks
+        - changed_block_count
+      properties:
+        base_version:
+          $ref: "#/components/schemas/ComparedDocumentVersion"
+          description: Version compared with
+        version:
+          $ref: "#/components/schemas/ComparedDocumentVersion"
+          description: Compared version
+        property_changes:
+          type: array
+          description: Title, document type and classification when they differ
+          items:
+            $ref: "#/components/schemas/DocumentVersionPropertyChange"
+        blocks:
+          type: array
+          description: >
+            Every block of both versions in document order. Content is
+            compared block by block and the text of a changed block word by
+            word. Formatting is not compared.
+          items:
+            $ref: "#/components/schemas/DocumentVersionComparisonBlock"
+        changed_block_count:
+          type: integer
+          description: Number of inserted, deleted and changed blocks
+
+    ComparedDocumentVersion:
+      type: object
+      required:
+        - id
+        - document_id
+        - title
+        - major
+        - minor
+        - status
+        - changelog
+        - created_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Document version ID
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        title:
+          type: string
+          description: Document version title
+        major:
+          type: integer
+          description: Major version number
+        minor:
+          type: integer
+          description: Minor version number
+        status:
+          $ref: "#/components/schemas/DocumentVersionStatus"
+          description: Document version status
+        changelog:
+          type: string
+          description: Changelog
+        published_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Published timestamp
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+
+    DocumentVersionProperty:
+      type: string
+      enum:
+        - TITLE
+        - DOCUMENT_TYPE
+        - CLASSIFICATION
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/probo.DocumentVersionProperty
+
+    DocumentVersionPropertyChange:
+      type: object
+      required:
+        - property
+        - old_value
+        - new_value
+      properties:
+        property:
+          $ref: "#/components/schemas/DocumentVersionProperty"
+          description: Changed property
+        old_value:
+          type: string
+          description: Value in the base version. Document types and classifications are enum values
+        new_value:
+          type: string
+          description: Value in the compared version
+
+    DocumentVersionBlockChange:
+      type: string
+      enum:
+        - UNCHANGED
+        - INSERTED
+        - DELETED
+        - CHANGED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/richtext.BlockChange
+
+    DocumentVersionTextChange:
+      type: string
+      enum:
+        - EQUAL
+        - INSERTED
+        - DELETED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/richtext.TextChange
+
+    DocumentVersionComparisonBlock:
+      type: object
+      required:
+        - change
+        - block_type
+        - segments
+      properties:
+        change:
+          $ref: "#/components/schemas/DocumentVersionBlockChange"
+          description: >
+            UNCHANGED, INSERTED (only in the compared version), DELETED (only
+            in the base version) or CHANGED
+        block_type:
+          type: string
+          description: >
+            ProseMirror node the text sits in: paragraph, heading, listItem,
+            taskItem, tableCell, tableHeader, blockquote, codeBlock, image,
+            file or horizontalRule
+        heading_level:
+          type: integer
+          description: Heading level, for headings only
+        segments:
+          type: array
+          description: Block text, split where it changed
+          items:
+            $ref: "#/components/schemas/DocumentVersionTextSegment"
+
+    DocumentVersionTextSegment:
+      type: object
+      required:
+        - change
+        - text
+      properties:
+        change:
+          $ref: "#/components/schemas/DocumentVersionTextChange"
+          description: EQUAL, INSERTED or DELETED
+        text:
+          type: string
+          description: Text of the segment
+
     PageInfo:
       type: object
       required:
@@ -22388,6 +22569,18 @@ tools:
       $ref: "#/components/schemas/GetDocumentVersionInput"
     outputSchema:
       $ref: "#/components/schemas/GetDocumentVersionOutput"
+  - name: compareDocumentVersions
+    title: Compare Document Versions
+    description: "Compare a document version with base_version_id, a version of the same document, or, when base_version_id is omitted, with its comparison base: the most recent earlier version of the document that was approved, or else the most recent earlier published version. Returns the title, document type and classification changes and a redline of the content blocks. comparison is absent when there is nothing to compare with."
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/CompareDocumentVersionsInput"
+    outputSchema:
+      $ref: "#/components/schemas/CompareDocumentVersionsOutput"
   - name: listDocumentRevisions
     title: List Document Revisions
     description: List revisions for a document

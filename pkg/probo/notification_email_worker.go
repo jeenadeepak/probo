@@ -942,12 +942,20 @@ func (s *DocumentService) sendNotification(
 			return fmt.Errorf("cannot build document destination path: %w", err)
 		}
 
+		summary := emails.DocumentSummary{
+			Title: document.Title,
+			Type:  document.DocumentType.Label(),
+		}
+
+		if kind == notificationKindApproval {
+			if err := s.describeApprovalRequest(ctx, tx, scope, document.ID, &summary); err != nil {
+				return fmt.Errorf("cannot describe approval request: %w", err)
+			}
+		}
+
 		rows = append(rows, notificationDocument{
-			summary: emails.DocumentSummary{
-				Title: document.Title,
-				Type:  document.DocumentType.Label(),
-			},
-			path: documentPath,
+			summary: summary,
+			path:    documentPath,
 		})
 	}
 
@@ -993,6 +1001,56 @@ func (s *DocumentService) sendNotification(
 	if err := email.Insert(ctx, tx); err != nil {
 		return fmt.Errorf("cannot insert notification email: %w", err)
 	}
+
+	return nil
+}
+
+// describeApprovalRequest names the version waiting for approval in an
+// approval request email: its number, its changelog and, when it has a
+// comparison base, how many sections changed since that version.
+func (s *DocumentService) describeApprovalRequest(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	summary *emails.DocumentSummary,
+) error {
+	version := &coredata.DocumentVersion{}
+	if err := version.LoadPendingApprovalByDocumentID(ctx, conn, scope, documentID); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil
+		}
+
+		return fmt.Errorf("cannot load pending document version: %w", err)
+	}
+
+	summary.Version = fmt.Sprintf("%d.%d", version.Major, version.Minor)
+	summary.Changelog = version.Changelog
+
+	base := &coredata.DocumentVersion{}
+	if err := base.LoadComparisonBase(ctx, conn, scope, version); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil
+		}
+
+		return fmt.Errorf("cannot load comparison base: %w", err)
+	}
+
+	comparison, err := CompareDocumentVersions(base, version)
+	if err != nil {
+		// The email still goes out, without the count.
+		s.svc.logger.ErrorCtx(
+			ctx,
+			"cannot compare document version with its comparison base",
+			log.String("document_version_id", version.ID.String()),
+			log.Error(err),
+		)
+
+		return nil
+	}
+
+	summary.BaseVersion = fmt.Sprintf("%d.%d", base.Major, base.Minor)
+	summary.ChangedSections = comparison.ChangedBlockCount
 
 	return nil
 }

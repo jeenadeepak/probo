@@ -22,8 +22,9 @@ import { SpinnerGapIcon } from "@phosphor-icons/react";
 import { Separator } from "@probo/ui/src/v2/Separator/Separator";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 
-import { DocumentViewerToolbar } from "./DocumentViewerToolbar";
+import { DocumentViewerToolbar, type DocumentViewerView } from "./DocumentViewerToolbar";
 import type { PdfPreviewHandle } from "./PdfPreview";
 import { PdfPreview } from "./PdfPreview";
 import { documentWorkspace } from "./variants";
@@ -37,6 +38,9 @@ interface DocumentWorkspaceProps {
   request: ReactNode;
   // Version history under the request panel.
   history?: ReactNode;
+  // Changes since an earlier version. The stage opens on them, with a switch
+  // to the PDF kept in the `view` search param.
+  changes?: ReactNode;
   // Document title used as the PDF download name.
   title: string;
   // Exported PDF data URI, or null while it is still loading.
@@ -49,15 +53,39 @@ interface DocumentWorkspaceProps {
 export function DocumentWorkspace({
   request,
   history,
+  changes,
   title,
   dataUri,
 }: DocumentWorkspaceProps) {
   const pdfRef = useRef<PdfPreviewHandle>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [loadedUri, setLoadedUri] = useState(dataUri);
   const [scale, setScale] = useState(1);
   const slots = documentWorkspace();
+
+  let view: DocumentViewerView | null = null;
+  if (changes != null) {
+    view = searchParams.get("view") === "document" ? "document" : "changes";
+  }
+
+  const changeView = (next: DocumentViewerView) => {
+    setCurrentPage(1);
+    setNumPages(0);
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next === "document") {
+          params.set("view", "document");
+        } else {
+          params.delete("view");
+        }
+        return params;
+      },
+      { replace: true },
+    );
+  };
 
   if (loadedUri !== dataUri) {
     setLoadedUri(dataUri);
@@ -93,24 +121,28 @@ export function DocumentWorkspace({
           scale={scale}
           dataUri={dataUri}
           downloadName={`${title}.pdf`}
+          view={view}
           onScaleChange={setScale}
           onMovePage={movePage}
+          onViewChange={changeView}
         />
-        {dataUri == null
-          ? (
-              <div className={slots.loading()}>
-                <SpinnerGapIcon className={slots.spinner()} />
-              </div>
-            )
-          : (
-              <PdfPreview
-                ref={pdfRef}
-                file={dataUri}
-                scale={scale}
-                onNumPages={setNumPages}
-                onVisiblePageChange={setCurrentPage}
-              />
-            )}
+        {view === "changes"
+          ? <div className={slots.changes()}>{changes}</div>
+          : dataUri == null
+            ? (
+                <div className={slots.loading()}>
+                  <SpinnerGapIcon className={slots.spinner()} />
+                </div>
+              )
+            : (
+                <PdfPreview
+                  ref={pdfRef}
+                  file={dataUri}
+                  scale={scale}
+                  onNumPages={setNumPages}
+                  onVisiblePageChange={setCurrentPage}
+                />
+              )}
       </section>
     </div>
   );

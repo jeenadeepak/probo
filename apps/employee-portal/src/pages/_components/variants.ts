@@ -200,6 +200,7 @@ export const documentWorkspace = tv({
     requestBody: "min-h-0 overflow-y-auto",
     history: "flex min-h-0 flex-1 flex-col gap-8",
     stage: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-sand-3",
+    changes: "min-h-0 flex-1 overflow-auto px-8 py-8 max-md:px-4",
     loading: "grid min-h-0 flex-1 place-items-center",
     spinner: "size-6 animate-spin text-sand-a10",
   },

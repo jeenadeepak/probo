@@ -113,6 +113,29 @@
         "APPROVED": "Goedgekeurd",
         "REJECTED": "Afgewezen",
         "VOIDED": "Nietig verklaard"
+      },
+      "changes": {
+        "view": "Wijzigingen bekijken",
+        "title": "Wijzigingen sinds versie {{major}}.{{minor}}",
+        "titleWithoutBase": "Wijzigingen",
+        "noBase": "Er is geen eerdere goedgekeurde of gepubliceerde versie om deze versie mee te vergelijken.",
+        "count_one": "{{count}} sectie gewijzigd",
+        "count_other": "{{count}} secties gewijzigd",
+        "none": "De inhoud is niet gewijzigd.",
+        "changelog": "Wijzigingslog",
+        "properties": "Eigenschappen",
+        "property": {
+          "TITLE": "Titel",
+          "DOCUMENT_TYPE": "Type",
+          "CLASSIFICATION": "Classificatie"
+        },
+        "propertyChange": "{{oldValue}} → {{newValue}}",
+        "showUnchanged_one": "{{count}} ongewijzigde sectie tonen",
+        "showUnchanged_other": "{{count}} ongewijzigde secties tonen",
+        "image": "Afbeelding",
+        "divider": "Scheidingslijn",
+        "close": "Sluiten",
+        "error": "De wijzigingen konden niet worden geladen."
       }
     },
     "signatories": {

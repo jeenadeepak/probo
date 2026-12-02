@@ -26,6 +26,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/document/archive"
 	"go.probo.inc/probo/pkg/cmd/document/change"
 	"go.probo.inc/probo/pkg/cmd/document/comment"
+	"go.probo.inc/probo/pkg/cmd/document/compare"
 	"go.probo.inc/probo/pkg/cmd/document/create"
 	"go.probo.inc/probo/pkg/cmd/document/delete"
 	"go.probo.inc/probo/pkg/cmd/document/list"
@@ -61,6 +62,7 @@ func NewCmdDocument(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(listversions.NewCmdListVersions(f))
 	cmd.AddCommand(listhistory.NewCmdListHistory(f))
 	cmd.AddCommand(viewversion.NewCmdViewVersion(f))
+	cmd.AddCommand(compare.NewCmdCompare(f))
 	cmd.AddCommand(viewhistorysnapshot.NewCmdViewHistorySnapshot(f))
 	cmd.AddCommand(restorehistory.NewCmdRestoreHistory(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))

@@ -26,6 +26,7 @@ import (
 	"embed"
 	"fmt"
 	htmltemplate "html/template"
+	"strings"
 	texttemplate "text/template"
 	"time"
 
@@ -70,6 +71,15 @@ type (
 		Title string
 		Type  string
 		URL   string
+
+		// Approval requests also name the version under approval and its
+		// changelog. BaseVersion is the version it is compared with, and
+		// ChangedSections counts the sections changed since; it is empty
+		// when there is none.
+		Version         string
+		Changelog       string
+		BaseVersion     string
+		ChangedSections int
 	}
 
 	TaskSummary struct {
@@ -84,6 +94,11 @@ type (
 		Tasks      []TaskSummary
 	}
 )
+
+// ChangelogLines splits the changelog into lines for the HTML email.
+func (d DocumentSummary) ChangelogLines() []string {
+	return strings.Split(strings.ReplaceAll(d.Changelog, "\r\n", "\n"), "\n")
+}
 
 func DefaultPresenterConfig(baseURL string) PresenterConfig {
 	return PresenterConfig{

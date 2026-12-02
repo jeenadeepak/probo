@@ -407,6 +407,20 @@ type DocumentVersion implements Node {
         orderBy: DocumentVersionApprovalQuorumOrder
     ): DocumentVersionApprovalQuorumConnection! @goField(forceResolver: true)
 
+    """
+    The version this one is compared with by default: the most recent
+    earlier version of the document that was approved, or else the most
+    recent earlier published version. Null when there is none.
+    """
+    comparisonBase: DocumentVersion @goField(forceResolver: true)
+    """
+    Changes since baseVersionId, a version of the same document, or since
+    comparisonBase when it is omitted. Null when it is omitted and there is
+    no comparison base.
+    """
+    changes(baseVersionId: ID): DocumentVersionComparison
+        @goField(forceResolver: true)
+
     publishedAt: Datetime
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -564,6 +578,17 @@ type EmployeeDocumentVersion
     signed: Boolean! @goField(forceResolver: true)
     consentText: String! @goField(forceResolver: true)
     approvalDecision: DocumentVersionApprovalDecision @goField(forceResolver: true)
+    changelog: String!
+    """
+    The version the approver compares this one with. Only an approver of
+    this version can read it.
+    """
+    comparisonBase: EmployeeDocumentVersion @goField(forceResolver: true)
+    """
+    Changes since comparisonBase. Only an approver of this version can read
+    them. Null when there is no comparison base.
+    """
+    changes: DocumentVersionComparison @goField(forceResolver: true)
     publishedAt: Datetime
     createdAt: Datetime!
     updatedAt: Datetime!

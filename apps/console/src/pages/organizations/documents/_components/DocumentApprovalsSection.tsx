@@ -49,6 +49,8 @@ import { cardListPageSize, useCardListSearch } from "../_lib/useCardListSearch";
 import { useUpdateDocument } from "../_lib/useUpdateDocument";
 import { documentApprovals } from "../variants";
 
+import { DocumentVersionChangesDialog } from "./DocumentVersionChangesDialog/DocumentVersionChangesDialog";
+
 const documentApprovalsSectionFragment = graphql`
   fragment DocumentApprovalsSection_document on Document {
     id
@@ -73,6 +75,7 @@ const documentApprovalsSectionFragment = graphql`
     pendingApproval: versions(first: 1, filter: { statuses: [PENDING_APPROVAL] }) {
       edges {
         node {
+          ...DocumentVersionChangesDialog_version
           approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
             edges {
               node {
@@ -89,6 +92,7 @@ const documentApprovalsSectionFragment = graphql`
 
 const documentApprovalsVersionFragment = graphql`
   fragment DocumentApprovalsSectionVersion_version on DocumentVersion {
+    ...DocumentVersionChangesDialog_version
     approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
       edges {
         node {
@@ -165,7 +169,8 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
   const [visibleCount, setVisibleCount] = useState(cardListPageSize);
   const [approverQuery, setApproverQuery] = useState("");
   const { root, title, titleLead, titleIcon, rows, row, name } = documentApprovals();
-  const quorum = document.pendingApproval.edges[0]?.node.approvalQuorums.edges[0]?.node ?? null;
+  const pendingVersion = document.pendingApproval.edges[0]?.node ?? null;
+  const quorum = pendingVersion?.approvalQuorums.edges[0]?.node ?? null;
   const pending = quorum?.status === "PENDING";
   const canEdit = document.canUpdate && document.status !== "ARCHIVED" && !pending;
   const employeePortalId = catchResultValue(
@@ -209,7 +214,10 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
     return (
       <Card variant="soft" size={2}>
         <div className={root()}>
-          <div className={title()}>{heading}</div>
+          <div className={title()}>
+            {heading}
+            {versionQuorum != null && <DocumentVersionChangesDialog versionKey={version} />}
+          </div>
           {versionQuorum != null
             ? <DocumentApprovalDecisions quorumKey={versionQuorum} reviewHref={reviewHref} />
             : (
@@ -227,6 +235,9 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
       <div className={root()}>
         <div className={title()}>
           {heading}
+          {pending && pendingVersion != null && (
+            <DocumentVersionChangesDialog versionKey={pendingVersion} />
+          )}
           {canEdit && (
             <Dropdown>
               <DropdownTrigger

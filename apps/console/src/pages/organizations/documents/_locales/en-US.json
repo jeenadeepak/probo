@@ -113,6 +113,29 @@
         "APPROVED": "Approved",
         "REJECTED": "Rejected",
         "VOIDED": "Voided"
+      },
+      "changes": {
+        "view": "View changes",
+        "title": "Changes since version {{major}}.{{minor}}",
+        "titleWithoutBase": "Changes",
+        "noBase": "There is no earlier approved or published version to compare this version with.",
+        "count_one": "{{count}} section changed",
+        "count_other": "{{count}} sections changed",
+        "none": "The content did not change.",
+        "changelog": "Changelog",
+        "properties": "Properties",
+        "property": {
+          "TITLE": "Title",
+          "DOCUMENT_TYPE": "Type",
+          "CLASSIFICATION": "Classification"
+        },
+        "propertyChange": "{{oldValue}} → {{newValue}}",
+        "showUnchanged_one": "Show {{count}} unchanged section",
+        "showUnchanged_other": "Show {{count}} unchanged sections",
+        "image": "Image",
+        "divider": "Divider",
+        "close": "Close",
+        "error": "Could not load the changes."
       }
     },
     "signatories": {

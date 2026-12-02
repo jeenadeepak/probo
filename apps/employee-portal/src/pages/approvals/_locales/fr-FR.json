@@ -34,5 +34,23 @@
     "goToNext": "Aller au document suivant",
     "finish": "Terminer les approbations",
     "backToList": "Retour aux approbations"
+  },
+  "changes": {
+    "title": "Modifications depuis la version {{major}}.{{minor}}",
+    "count_one": "{{count}} section modifiée",
+    "count_other": "{{count}} sections modifiées",
+    "none": "Le contenu n’a pas changé.",
+    "changelog": "Journal des modifications",
+    "properties": "Propriétés",
+    "property": {
+      "TITLE": "Titre",
+      "DOCUMENT_TYPE": "Type",
+      "CLASSIFICATION": "Classification"
+    },
+    "propertyChange": "{{oldValue}} → {{newValue}}",
+    "showUnchanged_one": "Afficher {{count}} section inchangée",
+    "showUnchanged_other": "Afficher {{count}} sections inchangées",
+    "image": "Image",
+    "divider": "Séparateur"
   }
 }

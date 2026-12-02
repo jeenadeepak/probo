@@ -4,6 +4,12 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Document Compare Versions returns what changed between two versions of
+  a document, against the last approved or published version unless a
+  base version is given
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

@@ -4,8 +4,10 @@ Hi {{.RecipientFullName}},
 
 You're receiving this message because {{.OrganizationName}} has requested your approval on the following documents:
 
-{{range .Documents}}- {{.Title}} ({{.Type}}): {{.URL}}
-{{end}}
+{{range .Documents}}- {{.Title}} ({{.Type}}){{if .Version}}, version {{.Version}}{{end}}: {{.URL}}
+{{if .BaseVersion}}  {{.ChangedSections}} {{if eq .ChangedSections 1}}section{{else}}sections{{end}} changed since version {{.BaseVersion}}
+{{end}}{{if .Changelog}}  Changelog: {{.Changelog}}
+{{end}}{{end}}
 Please take a moment to review them and approve or reject each one by clicking the link below:
 
 {{.ApprovalUrl}}

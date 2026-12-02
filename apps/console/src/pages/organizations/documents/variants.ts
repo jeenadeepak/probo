@@ -491,3 +491,18 @@ export const documentTitleField = tv({
     heading: "min-w-0",
   },
 });
+
+export const documentVersionChanges = tv({
+  slots: {
+    popup: "max-w-200!",
+    body: "flex min-w-0 flex-col gap-6",
+    section: "flex flex-col gap-2",
+    changelog: "whitespace-pre-wrap",
+    properties: "m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1",
+    property: "contents",
+    propertyValue: "m-0",
+    fold: "self-start",
+    loading: "grid place-items-center py-8 text-sand-a10",
+    spinner: "size-6 animate-spin",
+  },
+});

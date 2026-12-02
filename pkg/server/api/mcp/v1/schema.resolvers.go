@@ -12791,3 +12791,29 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 		DeletedThirdPartyAgreementID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) CompareDocumentVersionsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CompareDocumentVersionsInput) (*mcp.CallToolResult, types.CompareDocumentVersionsOutput, error) {
+	scope, err := r.Authorize(ctx, input.VersionID, probo.ActionDocumentVersionGet)
+	if err != nil {
+		return nil, types.CompareDocumentVersionsOutput{}, err
+	}
+
+	if input.BaseVersionID != nil {
+		if _, err := r.Authorize(ctx, *input.BaseVersionID, probo.ActionDocumentVersionGet); err != nil {
+			return nil, types.CompareDocumentVersionsOutput{}, err
+		}
+	}
+
+	comparison, err := r.proboSvc.Documents.CompareVersions(ctx, scope, input.VersionID, input.BaseVersionID)
+	if err != nil {
+		return nil, types.CompareDocumentVersionsOutput{}, mcpx.MapError(ctx, r.logger, "cannot compare document versions", err)
+	}
+
+	if comparison != nil && input.BaseVersionID == nil {
+		if _, err := r.Authorize(ctx, comparison.BaseVersion.ID, probo.ActionDocumentVersionGet); err != nil {
+			return nil, types.CompareDocumentVersionsOutput{}, err
+		}
+	}
+
+	return nil, types.NewCompareDocumentVersionsOutput(comparison), nil
+}
