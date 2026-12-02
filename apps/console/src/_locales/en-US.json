@@ -2669,8 +2669,29 @@
       "edit": "Edit",
       "delete": "Delete",
       "expand": "Show internal controls",
-      "collapse": "Hide internal controls"
+      "collapse": "Hide internal controls",
+      "recordAcceptance": "Record acceptance"
+    },
+    "acceptance": {
+      "signedOff": "Signed off",
+      "expired": "Acceptance expired",
+      "notSignedOff": "Not signed off",
+      "approver": "Accepted by",
+      "approvedOn": "{{name}} on {{date}}",
+      "expiresAt": "Review by",
+      "noExpiry": "No review date",
+      "justification": "Justification",
+      "conditions": "Conditions"
     }
+  },
+  "treatmentPlanAcceptanceDialog": {
+    "title": "Record acceptance",
+    "breadcrumb": { "treatmentPlans": "Risks and Treatment Plans" },
+    "description": "You sign off this accepted risk as yourself. The owner of the treatment plan cannot sign it off. A new decision replaces the previous one.",
+    "fields": { "justification": "Justification", "conditions": "Conditions", "expiresAt": "Review by" },
+    "help": { "expiresAt": "The acceptance shows as expired after this date." },
+    "validation": { "justificationRequired": "Explain why the risk is accepted", "expiresAtNotFuture": "Pick a date after today" },
+    "actions": { "record": "Record acceptance" }
   },
   "riskTreatmentPlansPage": {
     "columns": { "analysis": "Risk analysis", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual" },

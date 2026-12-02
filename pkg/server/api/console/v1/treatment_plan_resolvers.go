@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/riskmanagement"
+	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -124,6 +125,35 @@ func (r *mutationResolver) DeleteTreatmentPlan(ctx context.Context, input types.
 	}
 
 	return &types.DeleteTreatmentPlanPayload{DeletedTreatmentPlanID: input.TreatmentPlanID}, nil
+}
+
+// RecordTreatmentPlanAcceptance is the resolver for the recordTreatmentPlanAcceptance field.
+func (r *mutationResolver) RecordTreatmentPlanAcceptance(ctx context.Context, input types.RecordTreatmentPlanAcceptanceInput) (*types.RecordTreatmentPlanAcceptancePayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, riskmanagement.ActionTreatmentPlanAccept)
+	if err != nil {
+		return nil, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	tp, _, err := r.riskManagement.RecordTreatmentPlanAcceptance(
+		ctx,
+		scope,
+		riskmanagement.RecordTreatmentPlanAcceptanceRequest{
+			TreatmentPlanID: input.TreatmentPlanID,
+			IdentityID:      identity.ID,
+			Justification:   input.Justification,
+			Conditions:      input.Conditions,
+			ExpiresAt:       input.ExpiresAt,
+		},
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot record treatment plan acceptance", err)
+	}
+
+	return &types.RecordTreatmentPlanAcceptancePayload{
+		TreatmentPlan: types.NewTreatmentPlan(tp),
+	}, nil
 }
 
 // CreateTreatmentPlanInternalControlMapping is the resolver for the createTreatmentPlanInternalControlMapping field.
@@ -256,6 +286,30 @@ func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentP
 	}
 
 	return types.NewProfile(owner), nil
+}
+
+// Acceptance is the resolver for the acceptance field.
+func (r *treatmentPlanResolver) Acceptance(ctx context.Context, obj *types.TreatmentPlan) (*types.TreatmentPlanAcceptance, error) {
+	if obj.AsOf != nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanGet); err != nil {
+		return nil, err
+	}
+
+	acceptance, err := dataloader.FromContext(ctx).TreatmentPlanAcceptance.Load(ctx, obj.ID)
+	if err != nil {
+		if errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load treatment plan acceptance", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewTreatmentPlanAcceptance(acceptance), nil
 }
 
 // Risk is the resolver for the risk field.
@@ -432,6 +486,26 @@ func (r *treatmentPlanResolver) Permission(ctx context.Context, obj *types.Treat
 	return r.Resolver.Permission(ctx, obj, action)
 }
 
+// Approver is the resolver for the approver field.
+func (r *treatmentPlanAcceptanceResolver) Approver(ctx context.Context, obj *types.TreatmentPlanAcceptance) (*types.Profile, error) {
+	if _, err := r.authorize(ctx, obj.Approver.ID, iam.ActionMembershipProfileGet); err != nil {
+		return nil, err
+	}
+
+	approver, err := dataloader.FromContext(ctx).Profile.Load(ctx, obj.Approver.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get approver", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewProfile(approver), nil
+}
+
 // TotalCount is the resolver for the totalCount field.
 func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanConnection) (int, error) {
 	if obj.AsOf != nil {
@@ -506,6 +580,11 @@ func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *t
 // TreatmentPlan returns schema.TreatmentPlanResolver implementation.
 func (r *Resolver) TreatmentPlan() schema.TreatmentPlanResolver { return &treatmentPlanResolver{r} }
 
+// TreatmentPlanAcceptance returns schema.TreatmentPlanAcceptanceResolver implementation.
+func (r *Resolver) TreatmentPlanAcceptance() schema.TreatmentPlanAcceptanceResolver {
+	return &treatmentPlanAcceptanceResolver{r}
+}
+
 // TreatmentPlanConnection returns schema.TreatmentPlanConnectionResolver implementation.
 func (r *Resolver) TreatmentPlanConnection() schema.TreatmentPlanConnectionResolver {
 	return &treatmentPlanConnectionResolver{r}
@@ -513,5 +592,6 @@ func (r *Resolver) TreatmentPlanConnection() schema.TreatmentPlanConnectionResol
 
 type (
 	treatmentPlanResolver           struct{ *Resolver }
+	treatmentPlanAcceptanceResolver struct{ *Resolver }
 	treatmentPlanConnectionResolver struct{ *Resolver }
 )

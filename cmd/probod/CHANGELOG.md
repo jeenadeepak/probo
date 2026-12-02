@@ -4,6 +4,16 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- An accepted treatment plan can be signed off: the approver,
+  justification, conditions and a review date are recorded on the plan,
+  and the plan owner cannot sign off their own plan. A new decision
+  replaces the previous one, changing the treatment clears it, and
+  forking an analysis keeps it. The treatment plans of an analysis show
+  whether each accepted risk is signed off or its acceptance has
+  expired, in the console, GraphQL, MCP, `prb` and n8n
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

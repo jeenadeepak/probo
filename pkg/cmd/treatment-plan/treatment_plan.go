@@ -23,6 +23,7 @@ package treatmentplan
 import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
+	"go.probo.inc/probo/pkg/cmd/treatment-plan/accept"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/create"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/delete"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/list"
@@ -40,6 +41,7 @@ func NewCmdTreatmentPlan(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(create.NewCmdCreate(f))
 	cmd.AddCommand(view.NewCmdView(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))
+	cmd.AddCommand(accept.NewCmdAccept(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
 
 	return cmd

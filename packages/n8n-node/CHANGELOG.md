@@ -4,6 +4,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Treatment Plan Record Acceptance signs off an accepted treatment
+  plan, and Treatment Plan Get and Get Many return the sign-off
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

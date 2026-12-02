@@ -54,7 +54,26 @@ type (
 		ResidualLikelihood *int
 		ResidualImpact     *int
 	}
+
+	RecordTreatmentPlanAcceptanceRequest struct {
+		TreatmentPlanID gid.GID
+		IdentityID      gid.GID
+		Justification   string
+		Conditions      *string
+		ExpiresAt       *time.Time
+	}
 )
+
+func (r *RecordTreatmentPlanAcceptanceRequest) Validate() error {
+	v := validator.New()
+	v.Check(r.TreatmentPlanID, "treatment_plan_id", validator.Required(), validator.GID(coredata.TreatmentPlanEntityType))
+	v.Check(r.IdentityID, "identity_id", validator.Required(), validator.GID(coredata.IdentityEntityType))
+	v.Check(r.Justification, "justification", validator.Required(), validator.SafeText(ContentMaxLength))
+	v.Check(r.Conditions, "conditions", validator.SafeText(ContentMaxLength))
+	v.Check(r.ExpiresAt, "expires_at", validator.After(time.Now()))
+
+	return v.Error()
+}
 
 func (r *CreateTreatmentPlanRequest) Validate() error {
 	v := validator.New()
@@ -428,6 +447,13 @@ func (s *Service) UpdateTreatmentPlan(
 				return fmt.Errorf("cannot validate scores: %w", err)
 			}
 
+			if previousTreatment == coredata.RiskTreatmentAccepted && tp.Treatment != coredata.RiskTreatmentAccepted {
+				acceptance := coredata.TreatmentPlanAcceptance{}
+				if err := acceptance.DeleteByTreatmentPlanID(ctx, tx, scope, tp.ID); err != nil {
+					return fmt.Errorf("cannot clear treatment plan acceptance: %w", err)
+				}
+			}
+
 			if tp.Treatment == coredata.RiskTreatmentAccepted && previousTreatment != coredata.RiskTreatmentAccepted {
 				var mappings coredata.TreatmentPlanInternalControls
 				if err := mappings.LoadByTreatmentPlanIDs(ctx, tx, scope, []gid.GID{tp.ID}); err != nil {
@@ -469,6 +495,119 @@ func (s *Service) UpdateTreatmentPlan(
 	}
 
 	return tp, nil
+}
+
+func errAcceptanceRequiresAcceptedTreatment() error {
+	return validator.ValidationErrors{
+		{
+			Field:   "treatment_plan_id",
+			Code:    validator.ErrorCodeCustom,
+			Message: "must have the ACCEPTED treatment",
+		},
+	}
+}
+
+func errOwnerCannotApproveAcceptance() error {
+	return validator.ValidationErrors{
+		{
+			Field:   "approver",
+			Code:    validator.ErrorCodeCustom,
+			Message: "must not be the owner of the treatment plan",
+		},
+	}
+}
+
+// RecordTreatmentPlanAcceptance records the caller's sign-off of an accepted
+// treatment plan and replaces the previous one. The plan owner cannot sign
+// off their own plan.
+func (s *Service) RecordTreatmentPlanAcceptance(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req RecordTreatmentPlanAcceptanceRequest,
+) (*coredata.TreatmentPlan, *coredata.TreatmentPlanAcceptance, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	tp := &coredata.TreatmentPlan{}
+	acceptance := &coredata.TreatmentPlanAcceptance{}
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := tp.LoadByIDForUpdate(ctx, tx, scope, req.TreatmentPlanID); err != nil {
+				return fmt.Errorf("cannot load treatment plan: %w", err)
+			}
+
+			if tp.Treatment != coredata.RiskTreatmentAccepted {
+				return fmt.Errorf("cannot record acceptance: %w", errAcceptanceRequiresAcceptedTreatment())
+			}
+
+			approver := &coredata.MembershipProfile{}
+			if err := approver.LoadByIdentityIDAndOrganizationID(ctx, tx, scope, req.IdentityID, tp.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load approver profile: %w", err)
+			}
+
+			if approver.ID == tp.OwnerID {
+				return fmt.Errorf("cannot record acceptance: %w", errOwnerCannotApproveAcceptance())
+			}
+
+			now := time.Now()
+			*acceptance = coredata.TreatmentPlanAcceptance{
+				TreatmentPlanID:   tp.ID,
+				OrganizationID:    tp.OrganizationID,
+				ApproverProfileID: approver.ID,
+				Justification:     req.Justification,
+				Conditions:        req.Conditions,
+				ExpiresAt:         req.ExpiresAt,
+				AcceptedAt:        now,
+				CreatedAt:         now,
+				UpdatedAt:         now,
+			}
+
+			if err := acceptance.Upsert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot record treatment plan acceptance: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cannot record treatment plan acceptance: %w", err)
+	}
+
+	return tp, acceptance, nil
+}
+
+// GetTreatmentPlanAcceptancesByIDs returns the acceptance of each treatment
+// plan that has one.
+func (s *Service) GetTreatmentPlanAcceptancesByIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanIDs []gid.GID,
+) (map[gid.GID]*coredata.TreatmentPlanAcceptance, error) {
+	var acceptances coredata.TreatmentPlanAcceptances
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := acceptances.LoadByTreatmentPlanIDs(ctx, conn, scope, treatmentPlanIDs); err != nil {
+				return fmt.Errorf("cannot load treatment plan acceptances: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get treatment plan acceptances: %w", err)
+	}
+
+	byPlanID := make(map[gid.GID]*coredata.TreatmentPlanAcceptance, len(acceptances))
+	for _, acceptance := range acceptances {
+		byPlanID[acceptance.TreatmentPlanID] = acceptance
+	}
+
+	return byPlanID, nil
 }
 
 func (s *Service) DeleteTreatmentPlan(ctx context.Context, scope coredata.Scoper, id gid.GID) error {

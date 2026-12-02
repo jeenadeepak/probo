@@ -100,6 +100,18 @@ func NewTreatmentPlan(tp *coredata.TreatmentPlan) *TreatmentPlan {
 	return plan
 }
 
+func NewTreatmentPlanAcceptance(a *coredata.TreatmentPlanAcceptance) *TreatmentPlanAcceptance {
+	return &TreatmentPlanAcceptance{
+		Approver: &Profile{
+			ID: a.ApproverProfileID,
+		},
+		Justification: a.Justification,
+		Conditions:    a.Conditions,
+		AcceptedAt:    a.AcceptedAt,
+		ExpiresAt:     a.ExpiresAt,
+	}
+}
+
 func NewTreatmentPlanAsOf(
 	tp *coredata.TreatmentPlan,
 	asOf time.Time,

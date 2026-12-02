@@ -73,6 +73,16 @@ export async function execute(
 						fullName
 						emailAddress
 					}
+					acceptance {
+						approver {
+							id
+							fullName
+						}
+						justification
+						conditions
+						acceptedAt
+						expiresAt
+					}
 					internalControls(first: 0) {
 						totalCount
 					}

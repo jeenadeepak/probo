@@ -18,12 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import type { RiskScoreLevelMapping } from "@probo/helpers";
+import { isPastDueDate, type RiskScoreLevelMapping, toDateInput } from "@probo/helpers";
+import { dateFormat } from "@probo/i18n";
 import {
   ActionDropdown,
+  Badge,
   DropdownItem,
   IconChevronDown,
   IconChevronRight,
+  IconCircleCheck,
   IconPencil,
   IconTrashCan,
   Td,
@@ -44,6 +47,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 import { type MatrixSize } from "../../_components/matrixSize";
 
+import { TreatmentPlanAcceptanceDialog } from "./TreatmentPlanAcceptanceDialog";
 import { TreatmentPlanInternalControlList } from "./TreatmentPlanInternalControlList";
 import { TreatmentPlanProgressBar } from "./TreatmentPlanProgressBar";
 import { TreatmentPlanScoreTags } from "./TreatmentPlanScoreTags";
@@ -67,8 +71,18 @@ export const treatmentPlanListItemFragment = graphql`
       referenceId
       name
     }
+    acceptance {
+      approver {
+        fullName
+      }
+      justification
+      conditions
+      acceptedAt
+      expiresAt
+    }
     canUpdate: permission(action: "risk-management:treatment-plan:update")
     canDelete: permission(action: "risk-management:treatment-plan:delete")
+    canAccept: permission(action: "risk-management:treatment-plan:accept")
     progress {
       done
       inProgress
@@ -109,11 +123,12 @@ export function TreatmentPlanListItem({
   readOnly = false,
   onChanged,
 }: TreatmentPlanListItemProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const organizationId = useOrganizationId();
   const { riskAnalysisId } = useParams<{ riskAnalysisId: string }>();
   const confirm = useConfirm();
   const formDialogRef = useDialogRef();
+  const acceptanceDialogRef = useDialogRef();
   const [expanded, setExpanded] = useState(false);
   const treatmentPlan = useFragment(treatmentPlanListItemFragment, treatmentPlanKey);
   const relayEnv = useRelayEnvironment();
@@ -123,6 +138,10 @@ export function TreatmentPlanListItem({
   const inherentImpact = treatmentPlan.inherentImpact;
   const residualLikelihood = treatmentPlan.residualLikelihood;
   const residualImpact = treatmentPlan.residualImpact;
+  const accepted = treatmentPlan.treatment === "ACCEPTED";
+  const acceptance = treatmentPlan.acceptance;
+  const acceptanceExpired = isPastDueDate(acceptance?.expiresAt);
+  const canRecordAcceptance = !readOnly && accepted && treatmentPlan.canAccept;
 
   const onDelete = () => {
     confirm(
@@ -153,6 +172,12 @@ export function TreatmentPlanListItem({
           dialogRef={formDialogRef}
           treatmentPlanKey={treatmentPlan}
           matrixSize={matrixSize}
+        />
+      )}
+      {canRecordAcceptance && (
+        <TreatmentPlanAcceptanceDialog
+          dialogRef={acceptanceDialogRef}
+          treatmentPlanId={treatmentPlan.id}
         />
       )}
       <Tr
@@ -189,7 +214,24 @@ export function TreatmentPlanListItem({
         </Td>
         <Td className="w-px whitespace-nowrap pr-6">{treatmentPlan.category}</Td>
         <Td className="w-px whitespace-nowrap pr-6">
-          {t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}
+          <div className="flex items-center gap-2">
+            {t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}
+            {accepted && !readOnly && (
+              acceptance
+                ? (
+                    <Badge variant={acceptanceExpired ? "danger" : "success"}>
+                      {acceptanceExpired
+                        ? t("treatmentPlanListItem.acceptance.expired")
+                        : t("treatmentPlanListItem.acceptance.signedOff")}
+                    </Badge>
+                  )
+                : (
+                    <Badge variant="neutral">
+                      {t("treatmentPlanListItem.acceptance.notSignedOff")}
+                    </Badge>
+                  )
+            )}
+          </div>
         </Td>
         <Td className="w-px whitespace-nowrap pr-6">
           {treatmentPlan.owner.fullName}
@@ -213,9 +255,17 @@ export function TreatmentPlanListItem({
           />
         </Td>
         <Td noLink width={48} className="w-px text-end">
-          {!readOnly && (treatmentPlan.canUpdate || treatmentPlan.canDelete) && (
+          {!readOnly && (treatmentPlan.canUpdate || treatmentPlan.canDelete || canRecordAcceptance) && (
             <div onClick={event => event.stopPropagation()}>
               <ActionDropdown>
+                {canRecordAcceptance && (
+                  <DropdownItem
+                    icon={IconCircleCheck}
+                    onClick={() => acceptanceDialogRef.current?.open()}
+                  >
+                    {t("treatmentPlanListItem.actions.recordAcceptance")}
+                  </DropdownItem>
+                )}
                 {treatmentPlan.canUpdate && (
                   <DropdownItem
                     icon={IconPencil}
@@ -241,7 +291,32 @@ export function TreatmentPlanListItem({
       {expanded && (
         <Tr>
           <Td colSpan={7} className="bg-subtle !py-3">
-            <div className="pl-6">
+            <div className="pl-6 space-y-3">
+              {accepted && acceptance && !readOnly && (
+                <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-txt-secondary">{t("treatmentPlanListItem.acceptance.approver")}</dt>
+                  <dd>
+                    {t("treatmentPlanListItem.acceptance.approvedOn", {
+                      name: acceptance.approver.fullName,
+                      date: dateFormat(i18n.language, acceptance.acceptedAt),
+                    })}
+                  </dd>
+                  <dt className="text-txt-secondary">{t("treatmentPlanListItem.acceptance.expiresAt")}</dt>
+                  <dd>
+                    {acceptance.expiresAt
+                      ? dateFormat(i18n.language, toDateInput(acceptance.expiresAt))
+                      : t("treatmentPlanListItem.acceptance.noExpiry")}
+                  </dd>
+                  <dt className="text-txt-secondary">{t("treatmentPlanListItem.acceptance.justification")}</dt>
+                  <dd className="whitespace-pre-wrap">{acceptance.justification}</dd>
+                  {acceptance.conditions && (
+                    <>
+                      <dt className="text-txt-secondary">{t("treatmentPlanListItem.acceptance.conditions")}</dt>
+                      <dd className="whitespace-pre-wrap">{acceptance.conditions}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
               <TreatmentPlanInternalControlList
                 treatmentPlanKey={treatmentPlan}
                 onChanged={onChanged}

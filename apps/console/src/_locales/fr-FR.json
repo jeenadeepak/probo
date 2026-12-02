@@ -4833,7 +4833,41 @@
       "edit": "Modifier",
       "delete": "Supprimer",
       "expand": "Afficher les contrôles internes",
-      "collapse": "Masquer les contrôles internes"
+      "collapse": "Masquer les contrôles internes",
+      "recordAcceptance": "Enregistrer l’acceptation"
+    },
+    "acceptance": {
+      "signedOff": "Validé",
+      "expired": "Acceptation expirée",
+      "notSignedOff": "Non validé",
+      "approver": "Accepté par",
+      "approvedOn": "{{name}} le {{date}}",
+      "expiresAt": "À revoir le",
+      "noExpiry": "Pas de date de revue",
+      "justification": "Justification",
+      "conditions": "Conditions"
+    }
+  },
+  "treatmentPlanAcceptanceDialog": {
+    "title": "Enregistrer l’acceptation",
+    "breadcrumb": {
+      "treatmentPlans": "Risques et plans de traitement"
+    },
+    "description": "Vous validez ce risque accepté en votre nom. Le responsable du plan de traitement ne peut pas le valider. Une nouvelle décision remplace la précédente.",
+    "fields": {
+      "justification": "Justification",
+      "conditions": "Conditions",
+      "expiresAt": "À revoir le"
+    },
+    "help": {
+      "expiresAt": "L’acceptation apparaît comme expirée après cette date."
+    },
+    "validation": {
+      "justificationRequired": "Expliquez pourquoi le risque est accepté",
+      "expiresAtNotFuture": "Choisissez une date postérieure à aujourd’hui"
+    },
+    "actions": {
+      "record": "Enregistrer l’acceptation"
     }
   },
   "riskTreatmentPlansPage": {

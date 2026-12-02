@@ -65,6 +65,16 @@ query TreatmentPlanView($id: ID!) {
         id
         fullName
       }
+      acceptance {
+        approver {
+          id
+          fullName
+        }
+        justification
+        conditions
+        acceptedAt
+        expiresAt
+      }
       risk {
         id
       }
@@ -109,6 +119,16 @@ type viewResponse struct {
 			ID       string `json:"id"`
 			FullName string `json:"fullName"`
 		} `json:"owner"`
+		Acceptance *struct {
+			Approver struct {
+				ID       string `json:"id"`
+				FullName string `json:"fullName"`
+			} `json:"approver"`
+			Justification string  `json:"justification"`
+			Conditions    *string `json:"conditions"`
+			AcceptedAt    string  `json:"acceptedAt"`
+			ExpiresAt     *string `json:"expiresAt"`
+		} `json:"acceptance"`
 		Risk struct {
 			ID string `json:"id"`
 		} `json:"risk"`
@@ -228,6 +248,27 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(p.CreatedAt))
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Updated:"), cmdutil.FormatTime(p.UpdatedAt))
+
+			if a := p.Acceptance; a != nil {
+				expires := "no expiry"
+				if a.ExpiresAt != nil {
+					expires = cmdutil.FormatUTCDay(*a.ExpiresAt)
+				}
+
+				_, _ = fmt.Fprintln(out)
+				_, _ = fmt.Fprintf(out, "%s\n\n", bold.Render("Acceptance"))
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Approver:"), a.Approver.FullName, a.Approver.ID)
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Accepted:"), cmdutil.FormatTime(a.AcceptedAt))
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Expires:"), expires)
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Justification:"), a.Justification)
+
+				if a.Conditions != nil && *a.Conditions != "" {
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Conditions:"), *a.Conditions)
+				}
+			} else if p.Treatment == "ACCEPTED" {
+				_, _ = fmt.Fprintln(out)
+				_, _ = fmt.Fprintf(out, "%snot signed off\n", label.Render("Acceptance:"))
+			}
 
 			return nil
 		},

@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -735,6 +736,67 @@ func employeePortalDocumentLinkID(t *testing.T, stdout string) string {
 	return strings.TrimSpace(id)
 }
 
+func TestCLI_TreatmentPlanAccept(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	session := newPRBSessionFor(t, owner)
+	planOwner := testutil.NewClientInOrg(t, testutil.RoleAdmin, owner)
+
+	riskID := factory.CreateRisk(owner)
+	analysisID := factory.CreateRiskAnalysis(owner)
+	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
+	planID := factory.CreateTreatmentPlan(
+		owner,
+		riskID,
+		analysisID,
+		factory.Attrs{
+			"treatment": "ACCEPTED",
+			"ownerId":   planOwner.GetProfileID().String(),
+		},
+	)
+
+	expiresOn := time.Now().AddDate(0, 6, 0).UTC().Format(time.DateOnly)
+	session.must(
+		"treatment-plan", "accept", planID,
+		"--justification", "Residual risk is within appetite",
+		"--conditions", "Review after the next audit",
+		"--expires-at", expiresOn,
+	)
+
+	var view struct {
+		ID         string `json:"id"`
+		Acceptance *struct {
+			Approver struct {
+				ID string `json:"id"`
+			} `json:"approver"`
+			Justification string  `json:"justification"`
+			Conditions    *string `json:"conditions"`
+			ExpiresAt     *string `json:"expiresAt"`
+		} `json:"acceptance"`
+	}
+
+	require.NoError(
+		t,
+		json.Unmarshal([]byte(session.must("treatment-plan", "view", planID, "--json")), &view),
+	)
+	assert.Equal(t, planID, view.ID)
+	require.NotNil(t, view.Acceptance)
+	assert.Equal(t, session.profileID, view.Acceptance.Approver.ID)
+	assert.Equal(t, "Residual risk is within appetite", view.Acceptance.Justification)
+	require.NotNil(t, view.Acceptance.Conditions)
+	assert.Equal(t, "Review after the next audit", *view.Acceptance.Conditions)
+	require.NotNil(t, view.Acceptance.ExpiresAt)
+	assert.True(t, strings.HasPrefix(*view.Acceptance.ExpiresAt, expiresOn))
+
+	_, _, err := session.run(
+		"treatment-plan", "accept", planID,
+		"--justification", "Residual risk is within appetite",
+		"--expires-at", time.Now().AddDate(0, 0, -1).UTC().Format(time.DateOnly),
+	)
+	require.Error(t, err, "a review date in the past must be rejected")
+}
+
 type prbSession struct {
 	t         *testing.T
 	bin       string
@@ -748,7 +810,13 @@ type prbSession struct {
 func newPRBSession(t *testing.T) *prbSession {
 	t.Helper()
 
-	owner := testutil.NewClient(t, testutil.RoleOwner)
+	return newPRBSessionFor(t, testutil.NewClient(t, testutil.RoleOwner))
+}
+
+// newPRBSessionFor runs prb as the given owner, so a test can also prepare
+// data in the same organization with the owner's client.
+func newPRBSessionFor(t *testing.T, owner *testutil.Client) *prbSession {
+	t.Helper()
 
 	scopes := cliTokenScopes()
 

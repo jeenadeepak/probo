@@ -9801,7 +9801,19 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 		return nil, types.ListTreatmentPlansOutput{}, mapTreatmentPlanError(ctx, r.logger, "list", err)
 	}
 
-	return nil, types.NewListTreatmentPlansOutput(p, progressByID), nil
+	acceptances, err := r.riskManagement.GetTreatmentPlanAcceptancesByIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.ListTreatmentPlansOutput{}, mapTreatmentPlanError(ctx, r.logger, "list", err)
+	}
+
+	output := types.NewListTreatmentPlansOutput(p, progressByID)
+	for _, plan := range output.TreatmentPlans {
+		if acceptance, ok := acceptances[plan.ID]; ok {
+			plan.Acceptance = types.NewTreatmentPlanAcceptance(acceptance)
+		}
+	}
+
+	return nil, output, nil
 }
 
 func (r *Resolver) GetTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetTreatmentPlanInput) (*mcp.CallToolResult, types.GetTreatmentPlanOutput, error) {
@@ -9820,8 +9832,18 @@ func (r *Resolver) GetTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRe
 		return nil, types.GetTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "get", err)
 	}
 
+	acceptances, err := r.riskManagement.GetTreatmentPlanAcceptancesByIDs(ctx, scope, []gid.GID{tp.ID})
+	if err != nil {
+		return nil, types.GetTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "get", err)
+	}
+
+	plan := types.NewTreatmentPlan(tp, progress)
+	if acceptance, ok := acceptances[tp.ID]; ok {
+		plan.Acceptance = types.NewTreatmentPlanAcceptance(acceptance)
+	}
+
 	return nil, types.GetTreatmentPlanOutput{
-		TreatmentPlan: types.NewTreatmentPlan(tp, progress),
+		TreatmentPlan: plan,
 	}, nil
 }
 
@@ -12789,5 +12811,41 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 
 	return nil, types.DeleteThirdPartyAgreementOutput{
 		DeletedThirdPartyAgreementID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) RecordTreatmentPlanAcceptanceTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RecordTreatmentPlanAcceptanceInput) (*mcp.CallToolResult, types.RecordTreatmentPlanAcceptanceOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionTreatmentPlanAccept)
+	if err != nil {
+		return nil, types.RecordTreatmentPlanAcceptanceOutput{}, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	tp, acceptance, err := r.riskManagement.RecordTreatmentPlanAcceptance(
+		ctx,
+		scope,
+		riskmanagement.RecordTreatmentPlanAcceptanceRequest{
+			TreatmentPlanID: input.ID,
+			IdentityID:      identity.ID,
+			Justification:   input.Justification,
+			Conditions:      input.Conditions,
+			ExpiresAt:       input.ExpiresAt,
+		},
+	)
+	if err != nil {
+		return nil, types.RecordTreatmentPlanAcceptanceOutput{}, mcpx.MapError(ctx, r.logger, "cannot record treatment plan acceptance", err)
+	}
+
+	progress, err := r.riskManagement.GetTreatmentProgress(ctx, scope, tp.ID)
+	if err != nil {
+		return nil, types.RecordTreatmentPlanAcceptanceOutput{}, mcpx.MapError(ctx, r.logger, "cannot get treatment progress", err)
+	}
+
+	plan := types.NewTreatmentPlan(tp, progress)
+	plan.Acceptance = types.NewTreatmentPlanAcceptance(acceptance)
+
+	return nil, types.RecordTreatmentPlanAcceptanceOutput{
+		TreatmentPlan: plan,
 	}, nil
 }

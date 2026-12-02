@@ -4818,7 +4818,41 @@
       "edit": "Bewerken",
       "delete": "Verwijderen",
       "expand": "Interne controles tonen",
-      "collapse": "Interne controles verbergen"
+      "collapse": "Interne controles verbergen",
+      "recordAcceptance": "Acceptatie vastleggen"
+    },
+    "acceptance": {
+      "signedOff": "Goedgekeurd",
+      "expired": "Acceptatie verlopen",
+      "notSignedOff": "Niet goedgekeurd",
+      "approver": "Geaccepteerd door",
+      "approvedOn": "{{name}} op {{date}}",
+      "expiresAt": "Herzien vóór",
+      "noExpiry": "Geen herzieningsdatum",
+      "justification": "Onderbouwing",
+      "conditions": "Voorwaarden"
+    }
+  },
+  "treatmentPlanAcceptanceDialog": {
+    "title": "Acceptatie vastleggen",
+    "breadcrumb": {
+      "treatmentPlans": "Risico's en behandelplannen"
+    },
+    "description": "U keurt dit geaccepteerde risico op uw eigen naam goed. De eigenaar van het behandelplan kan het niet goedkeuren. Een nieuw besluit vervangt het vorige.",
+    "fields": {
+      "justification": "Onderbouwing",
+      "conditions": "Voorwaarden",
+      "expiresAt": "Herzien vóór"
+    },
+    "help": {
+      "expiresAt": "De acceptatie wordt na deze datum als verlopen getoond."
+    },
+    "validation": {
+      "justificationRequired": "Leg uit waarom het risico wordt geaccepteerd",
+      "expiresAtNotFuture": "Kies een datum na vandaag"
+    },
+    "actions": {
+      "record": "Acceptatie vastleggen"
     }
   },
   "riskTreatmentPlansPage": {

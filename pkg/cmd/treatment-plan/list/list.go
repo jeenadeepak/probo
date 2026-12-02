@@ -47,6 +47,9 @@ query TreatmentPlanListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy:
             risk {
               category
             }
+            acceptance {
+              expiresAt
+            }
           }
         }
         pageInfo {
@@ -76,6 +79,9 @@ query TreatmentPlanListByRisk($id: ID!, $first: Int, $after: CursorKey, $orderBy
             netRiskScore
             risk {
               category
+            }
+            acceptance {
+              expiresAt
             }
           }
         }
@@ -107,6 +113,9 @@ query TreatmentPlanListByAnalysis($id: ID!, $first: Int, $after: CursorKey, $ord
             risk {
               category
             }
+            acceptance {
+              expiresAt
+            }
           }
         }
         pageInfo {
@@ -129,6 +138,9 @@ type treatmentPlan struct {
 	Risk              struct {
 		Category string `json:"category"`
 	} `json:"risk"`
+	Acceptance *struct {
+		ExpiresAt *string `json:"expiresAt"`
+	} `json:"acceptance"`
 }
 
 func (p treatmentPlan) tableCategory() string {
@@ -137,6 +149,36 @@ func (p treatmentPlan) tableCategory() string {
 	}
 
 	return p.Risk.Category
+}
+
+// tableAcceptance describes the sign-off of an accepted plan: "signed off",
+// "until <day>", "expired <day>" or "not signed off". Plans with another
+// treatment show "-".
+func (p treatmentPlan) tableAcceptance(now time.Time) string {
+	if p.Acceptance == nil {
+		if p.Treatment == "ACCEPTED" {
+			return "not signed off"
+		}
+
+		return "-"
+	}
+
+	if p.Acceptance.ExpiresAt == nil {
+		return "signed off"
+	}
+
+	expiresAt, err := time.Parse(time.RFC3339Nano, *p.Acceptance.ExpiresAt)
+	if err != nil {
+		return "signed off"
+	}
+
+	// Review dates are calendar days: the acceptance expires after that day.
+	day := expiresAt.UTC().Format(time.DateOnly)
+	if day < now.UTC().Format(time.DateOnly) {
+		return "expired " + day
+	}
+
+	return "until " + day
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -273,6 +315,8 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
+			now := time.Now()
+
 			return cmdutil.PrintList(
 				f.IOStreams,
 				*flagOutput,
@@ -282,7 +326,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No treatment plans found.",
 					Noun:       "treatment plans",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "TREATMENT", "CATEGORY", "INHERENT", "RESIDUAL", "NET"},
+					Headers:    []string{"ID", "TREATMENT", "CATEGORY", "INHERENT", "RESIDUAL", "NET", "ACCEPTANCE"},
 					Row: func(p treatmentPlan) ([]string, error) {
 						return []string{
 							p.ID,
@@ -291,6 +335,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 							fmt.Sprintf("%d", p.InherentRiskScore),
 							fmt.Sprintf("%d", p.ResidualRiskScore),
 							fmt.Sprintf("%d", p.NetRiskScore),
+							p.tableAcceptance(now),
 						}, nil
 					},
 				},

@@ -130,6 +130,7 @@ type (
 		Identity                                   *dataloadgen.Loader[gid.GID, *coredata.Identity]
 		Risk                                       *dataloadgen.Loader[gid.GID, *coredata.Risk]
 		TreatmentProgress                          *dataloadgen.Loader[gid.GID, riskmanagement.TreatmentProgress]
+		TreatmentPlanAcceptance                    *dataloadgen.Loader[gid.GID, *coredata.TreatmentPlanAcceptance]
 		InternalControl                            *dataloadgen.Loader[gid.GID, *coredata.InternalControl]
 		Task                                       *dataloadgen.Loader[gid.GID, *coredata.Task]
 		TaskComment                                *dataloadgen.Loader[gid.GID, *coredata.TaskComment]
@@ -224,6 +225,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		Identity:                                 dataloadgen.NewMappedLoader(f.fetchIdentities),
 		Risk:                                     dataloadgen.NewMappedLoader(f.fetchRisks),
 		TreatmentProgress:                        dataloadgen.NewMappedLoader(f.fetchTreatmentProgress),
+		TreatmentPlanAcceptance:                  dataloadgen.NewMappedLoader(f.fetchTreatmentPlanAcceptances),
 		InternalControl:                          dataloadgen.NewMappedLoader(f.fetchInternalControls),
 		Task:                                     dataloadgen.NewMappedLoader(f.fetchTasks),
 		TaskComment:                              dataloadgen.NewMappedLoader(f.fetchTaskComments),
@@ -1055,6 +1057,20 @@ func (f *batchFetcher) fetchTreatmentProgress(
 	}
 
 	return progress, nil
+}
+
+func (f *batchFetcher) fetchTreatmentPlanAcceptances(
+	ctx context.Context,
+	treatmentPlanIDs []gid.GID,
+) (map[gid.GID]*coredata.TreatmentPlanAcceptance, error) {
+	scope := scopeFromContext(ctx, treatmentPlanIDs[0].TenantID())
+
+	acceptances, err := f.riskManagement.GetTreatmentPlanAcceptancesByIDs(ctx, scope, treatmentPlanIDs)
+	if err != nil {
+		return nil, fmt.Errorf("cannot batch load treatment plan acceptances: %w", err)
+	}
+
+	return acceptances, nil
 }
 
 func (f *batchFetcher) fetchInternalControls(ctx context.Context, keys []gid.GID) (map[gid.GID]*coredata.InternalControl, error) {

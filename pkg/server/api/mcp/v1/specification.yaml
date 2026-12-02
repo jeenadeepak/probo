@@ -2473,6 +2473,9 @@ components:
           description: Linked internal controls as of the requested instant. Present when listing with as_of.
           items:
             $ref: "#/components/schemas/TreatmentPlanInternalControl"
+        acceptance:
+          $ref: "#/components/schemas/TreatmentPlanAcceptance"
+          description: Sign-off of an accepted plan. Absent when nobody has signed it off, and when listing with as_of.
         created_at:
           type: string
           format: date-time
@@ -2481,6 +2484,35 @@ components:
           type: string
           format: date-time
           description: Last update timestamp
+
+    TreatmentPlanAcceptance:
+      type: object
+      required:
+        - approver_id
+        - justification
+        - accepted_at
+      properties:
+        approver_id:
+          $ref: "#/components/schemas/GID"
+          description: Membership profile ID of the person who accepted the risk
+        justification:
+          type: string
+          description: Why the risk is accepted
+        conditions:
+          type:
+            - string
+            - "null"
+          description: Conditions attached to the acceptance
+        accepted_at:
+          type: string
+          format: date-time
+          description: When the acceptance was recorded
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the acceptance must be reviewed
 
     ListTreatmentPlansInput:
       type: object
@@ -2643,6 +2675,34 @@ components:
         deleted_treatment_plan_id:
           $ref: "#/components/schemas/GID"
           description: Deleted treatment plan ID
+
+    RecordTreatmentPlanAcceptanceInput:
+      type: object
+      required:
+        - id
+        - justification
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID. The plan must have the ACCEPTED treatment.
+        justification:
+          type: string
+          description: Why the risk is accepted
+        conditions:
+          type: string
+          description: Conditions attached to the acceptance
+        expires_at:
+          type: string
+          format: date-time
+          description: When the acceptance must be reviewed. Must be in the future.
+
+    RecordTreatmentPlanAcceptanceOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
 
     TreatmentPlanInternalControl:
       type: object
@@ -25191,6 +25251,18 @@ tools:
       $ref: "#/components/schemas/DeleteTreatmentPlanInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteTreatmentPlanOutput"
+  - name: recordTreatmentPlanAcceptance
+    title: Record Treatment Plan Acceptance
+    description: Record the caller's sign-off of an accepted treatment plan, replacing the previous one. The plan owner cannot sign off their own plan.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/RecordTreatmentPlanAcceptanceInput"
+    outputSchema:
+      $ref: "#/components/schemas/RecordTreatmentPlanAcceptanceOutput"
   - name: getMailingList
     title: Get Mailing List
     description: Get the mailing list for a compliance portal

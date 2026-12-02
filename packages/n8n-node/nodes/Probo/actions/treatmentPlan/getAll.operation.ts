@@ -49,6 +49,16 @@ const treatmentPlanNodeFields = `
 		fullName
 		emailAddress
 	}
+	acceptance {
+		approver {
+			id
+			fullName
+		}
+		justification
+		conditions
+		acceptedAt
+		expiresAt
+	}
 	createdAt
 	updatedAt
 `;

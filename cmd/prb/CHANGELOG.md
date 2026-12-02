@@ -4,6 +4,13 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `treatment-plan accept` signs off an accepted treatment plan with a
+  justification, conditions and a review date. `treatment-plan view`
+  shows the sign-off, and `treatment-plan list` whether each plan is
+  signed off
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

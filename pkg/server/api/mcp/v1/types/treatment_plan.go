@@ -56,6 +56,16 @@ func NewTreatmentPlan(tp *coredata.TreatmentPlan, progress riskmanagement.Treatm
 	}
 }
 
+func NewTreatmentPlanAcceptance(a *coredata.TreatmentPlanAcceptance) *TreatmentPlanAcceptance {
+	return &TreatmentPlanAcceptance{
+		ApproverID:    a.ApproverProfileID,
+		Justification: a.Justification,
+		Conditions:    a.Conditions,
+		AcceptedAt:    a.AcceptedAt,
+		ExpiresAt:     a.ExpiresAt,
+	}
+}
+
 func NewTreatmentPlanAsOf(
 	tp *coredata.TreatmentPlan,
 	progress riskmanagement.TreatmentProgress,

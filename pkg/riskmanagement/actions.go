@@ -87,4 +87,5 @@ const (
 	ActionTreatmentPlanCreate = "risk-management:treatment-plan:create"
 	ActionTreatmentPlanUpdate = "risk-management:treatment-plan:update"
 	ActionTreatmentPlanDelete = "risk-management:treatment-plan:delete"
+	ActionTreatmentPlanAccept = "risk-management:treatment-plan:accept"
 )

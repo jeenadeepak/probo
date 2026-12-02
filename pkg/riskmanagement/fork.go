@@ -615,6 +615,33 @@ func copyTreatmentPlans(
 		}
 	}
 
+	var acceptances coredata.TreatmentPlanAcceptances
+	if err := acceptances.LoadByTreatmentPlanIDs(ctx, tx, scope, sourcePlanIDs); err != nil {
+		return fmt.Errorf("cannot load treatment plan acceptances: %w", err)
+	}
+
+	for _, acceptance := range acceptances {
+		planID, err := remapID(idMap, acceptance.TreatmentPlanID)
+		if err != nil {
+			return fmt.Errorf("cannot remap treatment plan acceptance: %w", err)
+		}
+
+		copied := &coredata.TreatmentPlanAcceptance{
+			TreatmentPlanID:   planID,
+			OrganizationID:    forked.OrganizationID,
+			ApproverProfileID: acceptance.ApproverProfileID,
+			Justification:     acceptance.Justification,
+			Conditions:        acceptance.Conditions,
+			ExpiresAt:         acceptance.ExpiresAt,
+			AcceptedAt:        acceptance.AcceptedAt,
+			CreatedAt:         now,
+			UpdatedAt:         now,
+		}
+		if err := copied.Upsert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot copy treatment plan acceptance: %w", err)
+		}
+	}
+
 	var mappings coredata.TreatmentPlanInternalControls
 	if err := mappings.LoadByTreatmentPlanIDs(ctx, tx, scope, sourcePlanIDs); err != nil {
 		return fmt.Errorf("cannot load treatment plan internal controls: %w", err)

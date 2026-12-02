@@ -49,6 +49,7 @@ var writeActions = []string{
 	ActionRiskAnalysisScenarioThreatLink, ActionRiskAnalysisScenarioThreatUnlink,
 	ActionRiskAnalysisScenarioRiskLink, ActionRiskAnalysisScenarioRiskUnlink,
 	ActionTreatmentPlanCreate, ActionTreatmentPlanUpdate, ActionTreatmentPlanDelete,
+	ActionTreatmentPlanAccept,
 }
 
 // FullAccessPolicy grants complete risk-management access to organization

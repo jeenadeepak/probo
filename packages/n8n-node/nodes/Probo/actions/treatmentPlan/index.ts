@@ -23,6 +23,7 @@ import * as createOp from './create.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as recordAcceptanceOp from './recordAcceptance.operation';
 import * as updateOp from './update.operation';
 
 export const description: INodeProperties[] = [
@@ -62,6 +63,12 @@ export const description: INodeProperties[] = [
 				action: 'Get many treatment plans',
 			},
 			{
+				name: 'Record Acceptance',
+				value: 'recordAcceptance',
+				description: 'Record the sign-off of an accepted treatment plan',
+				action: 'Record the acceptance of a treatment plan',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Update a treatment plan',
@@ -74,6 +81,7 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...recordAcceptanceOp.description,
 	...updateOp.description,
 ];
 
@@ -82,5 +90,6 @@ export {
 	deleteOp as delete,
 	getOp as get,
 	getAllOp as getAll,
+	recordAcceptanceOp as recordAcceptance,
 	updateOp as update,
 };
