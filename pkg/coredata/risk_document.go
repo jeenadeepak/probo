@@ -162,3 +162,37 @@ WHERE
 
 	return nil
 }
+
+func (rp *RiskDocuments) LoadDocumentIDsByRiskID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	riskID gid.GID,
+) ([]gid.GID, error) {
+	q := `
+SELECT
+	document_id
+FROM
+	risks_documents
+WHERE
+	%s
+	AND risk_id = @risk_id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"risk_id": riskID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query risk document ids: %w", err)
+	}
+
+	documentIDs, err := pgx.CollectRows(rows, pgx.RowTo[gid.GID])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect risk document ids: %w", err)
+	}
+
+	return documentIDs, nil
+}

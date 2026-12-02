@@ -38,6 +38,7 @@ func (r *mutationResolver) CreateRisk(ctx context.Context, input types.CreateRis
 			Description:    input.Description,
 			Category:       input.Category,
 			Note:           input.Note,
+			IdentityID:     callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -74,6 +75,7 @@ func (r *mutationResolver) UpdateRisk(ctx context.Context, input types.UpdateRis
 			Description: gqlx.UnwrapOmittable(input.Description),
 			Category:    input.Category,
 			Note:        input.Note,
+			IdentityID:  callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -98,7 +100,7 @@ func (r *mutationResolver) DeleteRisk(ctx context.Context, input types.DeleteRis
 		return nil, err
 	}
 
-	if err := r.probo.Risks.Delete(ctx, scope, input.RiskID); err != nil {
+	if err := r.probo.Risks.Delete(ctx, scope, input.RiskID, callerIdentityID(ctx)); err != nil {
 		if errors.Is(err, coredata.ErrResourceInUse) {
 			return nil, gqlx.Conflict(ctx, err)
 		}
@@ -120,7 +122,7 @@ func (r *mutationResolver) CreateRiskInternalControlMapping(ctx context.Context,
 		return nil, err
 	}
 
-	risk, internalControl, err := r.probo.Risks.CreateInternalControlMapping(ctx, scope, input.RiskID, input.InternalControlID)
+	risk, internalControl, err := r.probo.Risks.CreateInternalControlMapping(ctx, scope, input.RiskID, input.InternalControlID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot create risk internal control mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -139,7 +141,7 @@ func (r *mutationResolver) DeleteRiskInternalControlMapping(ctx context.Context,
 		return nil, err
 	}
 
-	risk, internalControl, err := r.probo.Risks.DeleteInternalControlMapping(ctx, scope, input.RiskID, input.InternalControlID)
+	risk, internalControl, err := r.probo.Risks.DeleteInternalControlMapping(ctx, scope, input.RiskID, input.InternalControlID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete risk internal control mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -158,7 +160,7 @@ func (r *mutationResolver) CreateRiskDocumentMapping(ctx context.Context, input 
 		return nil, err
 	}
 
-	risk, document, err := r.probo.Risks.CreateDocumentMapping(ctx, scope, input.RiskID, input.DocumentID)
+	risk, document, err := r.probo.Risks.CreateDocumentMapping(ctx, scope, input.RiskID, input.DocumentID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot create risk document mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -177,7 +179,7 @@ func (r *mutationResolver) DeleteRiskDocumentMapping(ctx context.Context, input 
 		return nil, err
 	}
 
-	risk, document, err := r.probo.Risks.DeleteDocumentMapping(ctx, scope, input.RiskID, input.DocumentID)
+	risk, document, err := r.probo.Risks.DeleteDocumentMapping(ctx, scope, input.RiskID, input.DocumentID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete risk document mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -196,7 +198,7 @@ func (r *mutationResolver) CreateRiskObligationMapping(ctx context.Context, inpu
 		return nil, err
 	}
 
-	risk, obligation, err := r.probo.Risks.CreateObligationMapping(ctx, scope, input.RiskID, input.ObligationID)
+	risk, obligation, err := r.probo.Risks.CreateObligationMapping(ctx, scope, input.RiskID, input.ObligationID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot create risk obligation mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -215,7 +217,7 @@ func (r *mutationResolver) DeleteRiskObligationMapping(ctx context.Context, inpu
 		return nil, err
 	}
 
-	risk, obligation, err := r.probo.Risks.DeleteObligationMapping(ctx, scope, input.RiskID, input.ObligationID)
+	risk, obligation, err := r.probo.Risks.DeleteObligationMapping(ctx, scope, input.RiskID, input.ObligationID, callerIdentityID(ctx))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete risk obligation mapping", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -541,6 +543,37 @@ func (r *riskResolver) RiskAnalysisHistoryCount(ctx context.Context, obj *types.
 	}
 
 	return count, nil
+}
+
+// ChangeEvents is the resolver for the changeEvents field.
+func (r *riskResolver) ChangeEvents(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskChangeEventOrderBy) (*types.RiskChangeEventConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionRiskGet)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.RiskChangeEventOrderField]{
+		Field:     coredata.RiskChangeEventOrderFieldObservedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.RiskChangeEventOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	events, err := r.probo.Risks.ListChangeEvents(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list risk change events", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewRiskChangeEventConnection(events, r, obj.ID), nil
 }
 
 // Permission is the resolver for the permission field.

@@ -139,6 +139,14 @@ type Risk implements Node & Taggable {
 
     riskAnalysisHistoryCount: Int! @goField(forceResolver: true)
 
+    changeEvents(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: RiskChangeEventOrder
+    ): RiskChangeEventConnection! @goField(forceResolver: true)
+
     createdAt: Datetime!
     updatedAt: Datetime!
 

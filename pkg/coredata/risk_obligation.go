@@ -38,6 +38,8 @@ type (
 		OrganizationID gid.GID   `db:"organization_id"`
 		CreatedAt      time.Time `db:"created_at"`
 	}
+
+	RiskObligations []*RiskObligation
 )
 
 func (ro RiskObligation) Insert(
@@ -104,4 +106,38 @@ WHERE
 	}
 
 	return nil
+}
+
+func (ro *RiskObligations) LoadObligationIDsByRiskID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	riskID gid.GID,
+) ([]gid.GID, error) {
+	q := `
+SELECT
+	obligation_id
+FROM
+	risks_obligations
+WHERE
+	%s
+	AND risk_id = @risk_id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"risk_id": riskID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query risk obligation ids: %w", err)
+	}
+
+	obligationIDs, err := pgx.CollectRows(rows, pgx.RowTo[gid.GID])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect risk obligation ids: %w", err)
+	}
+
+	return obligationIDs, nil
 }

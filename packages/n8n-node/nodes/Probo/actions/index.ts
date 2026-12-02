@@ -54,6 +54,7 @@ import * as tag from './tag';
 import * as riskAnalysis from './riskAnalysis';
 import * as user from './user';
 import * as risk from './risk';
+import * as riskChangeEvent from './riskChangeEvent';
 import * as statementOfApplicability from './statementOfApplicability';
 import * as treatmentPlan from './treatmentPlan';
 import * as task from './task';
@@ -117,6 +118,7 @@ export const resources: Record<string, ResourceModule> = {
 	riskAnalysis: riskAnalysis as ResourceModule,
 	user: user as ResourceModule,
 	risk: risk as ResourceModule,
+	riskChangeEvent: riskChangeEvent as ResourceModule,
 	statementOfApplicability: statementOfApplicability as ResourceModule,
 	task: task as ResourceModule,
 	taskComment: taskComment as ResourceModule,

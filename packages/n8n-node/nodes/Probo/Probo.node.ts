@@ -293,6 +293,11 @@ export class Probo implements INodeType {
 						description: 'Manage risk analyses',
 					},
 					{
+						name: 'Risk Change Event',
+						value: 'riskChangeEvent',
+						description: 'List risk change events',
+					},
+					{
 						name: 'Statement of Applicability',
 						value: 'statementOfApplicability',
 						description: 'Manage statements of applicability',

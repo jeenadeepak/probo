@@ -44,6 +44,7 @@ type (
 		Description    *string
 		Category       string
 		Note           *string
+		IdentityID     *gid.GID
 	}
 
 	UpdateRiskRequest struct {
@@ -52,6 +53,7 @@ type (
 		Description **string
 		Category    *string
 		Note        *string
+		IdentityID  *gid.GID
 	}
 )
 
@@ -63,6 +65,7 @@ func (crr *CreateRiskRequest) Validate() error {
 	v.Check(crr.Description, "description", validator.SafeText(ContentMaxLength))
 	v.Check(crr.Category, "category", validator.Required(), validator.SafeText(TitleMaxLength))
 	v.Check(crr.Note, "note", validator.SafeText(TitleMaxLength))
+	v.Check(crr.IdentityID, "identity_id", validator.GID(coredata.IdentityEntityType))
 
 	return v.Error()
 }
@@ -75,6 +78,7 @@ func (urr *UpdateRiskRequest) Validate() error {
 	v.Check(urr.Description, "description", validator.SafeText(ContentMaxLength))
 	v.Check(urr.Category, "category", validator.SafeText(TitleMaxLength))
 	v.Check(urr.Note, "note", validator.SafeText(TitleMaxLength))
+	v.Check(urr.IdentityID, "identity_id", validator.GID(coredata.IdentityEntityType))
 
 	return v.Error()
 }
@@ -186,6 +190,7 @@ func (s RiskService) CreateDocumentMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	documentID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.Document, error) {
 	risk := &coredata.Risk{}
 	document := &coredata.Document{}
@@ -201,14 +206,31 @@ func (s RiskService) CreateDocumentMapping(
 				return fmt.Errorf("cannot load document: %w", err)
 			}
 
+			riskDocuments := &coredata.RiskDocuments{}
+
+			documentIDs, err := riskDocuments.LoadDocumentIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk documents: %w", err)
+			}
+
+			now := time.Now()
 			riskDocument := &coredata.RiskDocument{
 				RiskID:         risk.ID,
 				DocumentID:     document.ID,
 				OrganizationID: risk.OrganizationID,
-				CreatedAt:      time.Now(),
+				CreatedAt:      now,
 			}
 
-			return riskDocument.Insert(ctx, tx, scope)
+			if err := riskDocument.Insert(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{Documents: riskLinkChange(documentIDs, document.ID, true)}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, now); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -222,6 +244,7 @@ func (s RiskService) DeleteDocumentMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	documentID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.Document, error) {
 	riskDocument := &coredata.RiskDocument{}
 	risk := &coredata.Risk{}
@@ -240,7 +263,23 @@ func (s RiskService) DeleteDocumentMapping(
 				}
 			}
 
-			return riskDocument.Delete(ctx, tx, scope, risk.ID, documentID)
+			riskDocuments := &coredata.RiskDocuments{}
+
+			documentIDs, err := riskDocuments.LoadDocumentIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk documents: %w", err)
+			}
+
+			if err := riskDocument.Delete(ctx, tx, scope, risk.ID, documentID); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{Documents: riskLinkChange(documentIDs, documentID, false)}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, time.Now()); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -254,6 +293,7 @@ func (s RiskService) CreateInternalControlMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	internalControlID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.InternalControl, error) {
 	internalControl := &coredata.InternalControl{}
 	risk := &coredata.Risk{}
@@ -269,14 +309,33 @@ func (s RiskService) CreateInternalControlMapping(
 				return fmt.Errorf("cannot load internalControl: %w", err)
 			}
 
+			riskInternalControls := &coredata.RiskInternalControls{}
+
+			internalControlIDs, err := riskInternalControls.LoadInternalControlIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk internal controls: %w", err)
+			}
+
+			now := time.Now()
 			riskInternalControl := &coredata.RiskInternalControl{
 				RiskID:            risk.ID,
 				InternalControlID: internalControl.ID,
 				OrganizationID:    risk.OrganizationID,
-				CreatedAt:         time.Now(),
+				CreatedAt:         now,
 			}
 
-			return riskInternalControl.Insert(ctx, tx, scope)
+			if err := riskInternalControl.Insert(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{
+				InternalControls: riskLinkChange(internalControlIDs, internalControl.ID, true),
+			}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, now); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -290,6 +349,7 @@ func (s RiskService) DeleteInternalControlMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	internalControlID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.InternalControl, error) {
 	risk := &coredata.Risk{}
 	internalControl := &coredata.InternalControl{}
@@ -305,14 +365,33 @@ func (s RiskService) DeleteInternalControlMapping(
 				return fmt.Errorf("cannot load internalControl: %w", err)
 			}
 
+			riskInternalControls := &coredata.RiskInternalControls{}
+
+			internalControlIDs, err := riskInternalControls.LoadInternalControlIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk internal controls: %w", err)
+			}
+
+			now := time.Now()
 			riskInternalControl := &coredata.RiskInternalControl{
 				RiskID:            riskID,
 				InternalControlID: internalControlID,
 				OrganizationID:    risk.OrganizationID,
-				CreatedAt:         time.Now(),
+				CreatedAt:         now,
 			}
 
-			return riskInternalControl.Delete(ctx, tx, scope, risk.ID, internalControl.ID)
+			if err := riskInternalControl.Delete(ctx, tx, scope, risk.ID, internalControl.ID); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{
+				InternalControls: riskLinkChange(internalControlIDs, internalControl.ID, false),
+			}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, now); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -326,6 +405,7 @@ func (s RiskService) CreateObligationMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	obligationID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.Obligation, error) {
 	risk := &coredata.Risk{}
 	obligation := &coredata.Obligation{}
@@ -341,14 +421,31 @@ func (s RiskService) CreateObligationMapping(
 				return fmt.Errorf("cannot load obligation: %w", err)
 			}
 
+			riskObligations := &coredata.RiskObligations{}
+
+			obligationIDs, err := riskObligations.LoadObligationIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk obligations: %w", err)
+			}
+
+			now := time.Now()
 			riskObligation := &coredata.RiskObligation{
 				RiskID:         risk.ID,
 				ObligationID:   obligation.ID,
 				OrganizationID: risk.OrganizationID,
-				CreatedAt:      time.Now(),
+				CreatedAt:      now,
 			}
 
-			return riskObligation.Insert(ctx, tx, scope)
+			if err := riskObligation.Insert(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{Obligations: riskLinkChange(obligationIDs, obligation.ID, true)}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, now); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -362,6 +459,7 @@ func (s RiskService) DeleteObligationMapping(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
 	obligationID gid.GID,
+	identityID *gid.GID,
 ) (*coredata.Risk, *coredata.Obligation, error) {
 	riskObligation := &coredata.RiskObligation{}
 	risk := &coredata.Risk{}
@@ -378,10 +476,26 @@ func (s RiskService) DeleteObligationMapping(
 				return fmt.Errorf("cannot load obligation: %w", err)
 			}
 
+			riskObligations := &coredata.RiskObligations{}
+
+			obligationIDs, err := riskObligations.LoadObligationIDsByRiskID(ctx, tx, scope, risk.ID)
+			if err != nil {
+				return fmt.Errorf("cannot load risk obligations: %w", err)
+			}
+
 			riskObligation.RiskID = risk.ID
 			riskObligation.ObligationID = obligation.ID
 
-			return riskObligation.Delete(ctx, tx, scope)
+			if err := riskObligation.Delete(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			change := coredata.RiskChangeInput{Obligations: riskLinkChange(obligationIDs, obligation.ID, false)}
+			if err := insertRiskChange(ctx, tx, scope, risk, risk, change, identityID, time.Now()); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -436,6 +550,10 @@ func (s RiskService) Create(
 				risk.SearchText(),
 			); err != nil {
 				return fmt.Errorf("cannot sync search: %w", err)
+			}
+
+			if err := insertRiskChange(ctx, tx, scope, nil, risk, coredata.RiskChangeInput{}, req.IdentityID, now); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
 			}
 
 			return nil
@@ -512,6 +630,8 @@ func (s RiskService) Update(
 				return fmt.Errorf("cannot load risk: %w", err)
 			}
 
+			previous := *risk
+
 			if req.Name != nil {
 				risk.Name = *req.Name
 			}
@@ -543,6 +663,19 @@ func (s RiskService) Update(
 				risk.SearchText(),
 			); err != nil {
 				return fmt.Errorf("cannot sync search: %w", err)
+			}
+
+			if err := insertRiskChange(
+				ctx,
+				conn,
+				scope,
+				&previous,
+				risk,
+				coredata.RiskChangeInput{},
+				req.IdentityID,
+				risk.UpdatedAt,
+			); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
 			}
 
 			return nil
@@ -584,6 +717,7 @@ func (s RiskService) CountRiskAnalysisHistory(
 func (s RiskService) Delete(
 	ctx context.Context, scope coredata.Scoper,
 	riskID gid.GID,
+	identityID *gid.GID,
 ) error {
 	risk := &coredata.Risk{}
 
@@ -594,9 +728,100 @@ func (s RiskService) Delete(
 				return err
 			}
 
-			return risk.Delete(ctx, tx, scope, riskID)
+			if err := risk.LoadByID(ctx, tx, scope, riskID); err != nil {
+				return fmt.Errorf("cannot load risk: %w", err)
+			}
+
+			if err := risk.Delete(ctx, tx, scope, riskID); err != nil {
+				return err
+			}
+
+			if err := insertRiskChange(
+				ctx,
+				tx,
+				scope,
+				risk,
+				nil,
+				coredata.RiskChangeInput{},
+				identityID,
+				time.Now(),
+			); err != nil {
+				return fmt.Errorf("cannot record risk change: %w", err)
+			}
+
+			return nil
 		},
 	)
+}
+
+func (s RiskService) GetChangeEvent(
+	ctx context.Context,
+	scope coredata.Scoper,
+	eventID gid.GID,
+) (*coredata.RiskChangeEvent, error) {
+	event := &coredata.RiskChangeEvent{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return event.LoadByID(ctx, conn, scope, eventID)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return event, nil
+}
+
+func (s RiskService) ListChangeEvents(
+	ctx context.Context,
+	scope coredata.Scoper,
+	riskID gid.GID,
+	cursor *page.Cursor[coredata.RiskChangeEventOrderField],
+) (*page.Page[*coredata.RiskChangeEvent, coredata.RiskChangeEventOrderField], error) {
+	var events coredata.RiskChangeEvents
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return events.LoadByRiskID(ctx, conn, scope, riskID, cursor)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage(events, cursor), nil
+}
+
+func (s RiskService) CountChangeEvents(
+	ctx context.Context,
+	scope coredata.Scoper,
+	riskID gid.GID,
+) (int, error) {
+	var count int
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var err error
+
+			events := coredata.RiskChangeEvents{}
+
+			count, err = events.CountByRiskID(ctx, conn, scope, riskID)
+			if err != nil {
+				return fmt.Errorf("cannot count risk change events: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
 }
 
 func clearRiskSearch(

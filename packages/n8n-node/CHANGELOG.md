@@ -4,6 +4,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Risk Change Event Get and Get Many operations read a risk's change
+  history
+
 ## [0.279.0] - 2026-12-02
 
 ### Added

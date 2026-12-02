@@ -400,6 +400,7 @@ func (r *Resolver) AddRiskTool(ctx context.Context, req *mcp.CallToolRequest, in
 			Description:    input.Description,
 			Category:       input.Category,
 			Note:           input.Note,
+			IdentityID:     callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -427,6 +428,7 @@ func (r *Resolver) UpdateRiskTool(ctx context.Context, req *mcp.CallToolRequest,
 			Description: UnwrapOmittable(input.Description),
 			Category:    input.Category,
 			Note:        input.Note,
+			IdentityID:  callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -2074,7 +2076,7 @@ func (r *Resolver) LinkRiskTool(ctx context.Context, req *mcp.CallToolRequest, i
 			return nil, types.LinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.CreateDocumentMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.CreateDocumentMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.LinkRiskOutput{}, fmt.Errorf("failed to link risk to document: %w", err)
 		}
 	case coredata.InternalControlEntityType:
@@ -2083,7 +2085,7 @@ func (r *Resolver) LinkRiskTool(ctx context.Context, req *mcp.CallToolRequest, i
 			return nil, types.LinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.CreateInternalControlMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.CreateInternalControlMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.LinkRiskOutput{}, fmt.Errorf("failed to link risk to internal_control: %w", err)
 		}
 	case coredata.ObligationEntityType:
@@ -2092,7 +2094,7 @@ func (r *Resolver) LinkRiskTool(ctx context.Context, req *mcp.CallToolRequest, i
 			return nil, types.LinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.CreateObligationMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.CreateObligationMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.LinkRiskOutput{}, fmt.Errorf("failed to link risk to obligation: %w", err)
 		}
 	default:
@@ -2112,7 +2114,7 @@ func (r *Resolver) UnlinkRiskTool(ctx context.Context, req *mcp.CallToolRequest,
 			return nil, types.UnlinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.DeleteDocumentMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.DeleteDocumentMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.UnlinkRiskOutput{}, fmt.Errorf("failed to unlink risk from document: %w", err)
 		}
 	case coredata.InternalControlEntityType:
@@ -2121,7 +2123,7 @@ func (r *Resolver) UnlinkRiskTool(ctx context.Context, req *mcp.CallToolRequest,
 			return nil, types.UnlinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.DeleteInternalControlMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.DeleteInternalControlMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.UnlinkRiskOutput{}, fmt.Errorf("failed to unlink risk from internal_control: %w", err)
 		}
 	case coredata.ObligationEntityType:
@@ -2130,7 +2132,7 @@ func (r *Resolver) UnlinkRiskTool(ctx context.Context, req *mcp.CallToolRequest,
 			return nil, types.UnlinkRiskOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.DeleteObligationMapping(ctx, scope, input.RiskID, input.ResourceID); err != nil {
+		if _, _, err := svc.Risks.DeleteObligationMapping(ctx, scope, input.RiskID, input.ResourceID, callerIdentityID(ctx)); err != nil {
 			return nil, types.UnlinkRiskOutput{}, fmt.Errorf("failed to unlink risk from obligation: %w", err)
 		}
 	default:
@@ -2850,7 +2852,7 @@ func (r *Resolver) DeleteRiskTool(ctx context.Context, req *mcp.CallToolRequest,
 
 	svc := r.proboSvc
 
-	err = svc.Risks.Delete(ctx, scope, input.ID)
+	err = svc.Risks.Delete(ctx, scope, input.ID, callerIdentityID(ctx))
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceInUse) {
 			return nil, types.DeleteRiskOutput{}, coredata.ErrResourceInUse
@@ -3050,7 +3052,7 @@ func (r *Resolver) LinkInternalControlTool(ctx context.Context, req *mcp.CallToo
 			return nil, types.LinkInternalControlOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.CreateInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID); err != nil {
+		if _, _, err := svc.Risks.CreateInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID, callerIdentityID(ctx)); err != nil {
 			return nil, types.LinkInternalControlOutput{}, fmt.Errorf("failed to link internal control to risk: %w", err)
 		}
 	case coredata.DocumentEntityType:
@@ -3106,7 +3108,7 @@ func (r *Resolver) UnlinkInternalControlTool(ctx context.Context, req *mcp.CallT
 			return nil, types.UnlinkInternalControlOutput{}, err
 		}
 
-		if _, _, err := svc.Risks.DeleteInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID); err != nil {
+		if _, _, err := svc.Risks.DeleteInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID, callerIdentityID(ctx)); err != nil {
 			return nil, types.UnlinkInternalControlOutput{}, fmt.Errorf("failed to unlink internal control from risk: %w", err)
 		}
 	case coredata.DocumentEntityType:
@@ -12911,5 +12913,57 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 
 	return nil, types.GetAssetChangeEventOutput{
 		AssetChangeEvent: types.NewAssetChangeEvent(event),
+	}, nil
+}
+
+func (r *Resolver) ListRiskChangeEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListRiskChangeEventsInput) (*mcp.CallToolResult, types.ListRiskChangeEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.RiskID, probo.ActionRiskGet)
+	if err != nil {
+		return nil, types.ListRiskChangeEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.RiskChangeEventOrderField]{
+		Field:     coredata.RiskChangeEventOrderFieldObservedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.RiskChangeEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	eventPage, err := r.proboSvc.Risks.ListChangeEvents(ctx, scope, input.RiskID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list risk change events", log.Error(err))
+
+		return nil, types.ListRiskChangeEventsOutput{}, fmt.Errorf("internal server error")
+	}
+
+	return nil, types.NewListRiskChangeEventsOutput(eventPage), nil
+}
+
+func (r *Resolver) GetRiskChangeEventTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetRiskChangeEventInput) (*mcp.CallToolResult, types.GetRiskChangeEventOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionRiskGet)
+	if err != nil {
+		return nil, types.GetRiskChangeEventOutput{}, err
+	}
+
+	event, err := r.proboSvc.Risks.GetChangeEvent(ctx, scope, input.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.GetRiskChangeEventOutput{}, fmt.Errorf("resource not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get risk change event", log.Error(err))
+
+		return nil, types.GetRiskChangeEventOutput{}, fmt.Errorf("internal server error")
+	}
+
+	return nil, types.GetRiskChangeEventOutput{
+		RiskChangeEvent: types.NewRiskChangeEvent(event),
 	}, nil
 }

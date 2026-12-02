@@ -23,6 +23,7 @@ package risk
 import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
+	"go.probo.inc/probo/pkg/cmd/risk/change"
 	"go.probo.inc/probo/pkg/cmd/risk/create"
 	"go.probo.inc/probo/pkg/cmd/risk/delete"
 	"go.probo.inc/probo/pkg/cmd/risk/list"
@@ -43,6 +44,7 @@ func NewCmdRisk(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))
+	cmd.AddCommand(change.NewCmdChange(f))
 
 	return cmd
 }

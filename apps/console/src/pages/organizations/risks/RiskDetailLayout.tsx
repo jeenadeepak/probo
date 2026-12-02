@@ -225,6 +225,7 @@ export default function RiskDetailLayout(props: RiskDetailLayoutProps) {
           <TabBadge>{scenariosCount}</TabBadge>
         </TabLink>
         <TabLink to={`${baseTabUrl}/overview`}>{t("riskDetailLayout.tabs.overview")}</TabLink>
+        <TabLink to={`${baseTabUrl}/history`}>{t("riskDetailLayout.tabs.history")}</TabLink>
       </Tabs>
 
       <Outlet />

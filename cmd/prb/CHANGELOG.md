@@ -4,6 +4,11 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `risk change list` and `risk change view` show a risk's change
+  history
+
 ## [0.278.0] - 2026-12-02
 
 ### Added

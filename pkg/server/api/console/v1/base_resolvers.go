@@ -229,6 +229,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewRisk(risk), nil
 		}
+	case coredata.RiskChangeEventEntityType:
+		action = probo.ActionRiskGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			event, err := r.probo.Risks.GetChangeEvent(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewRiskChangeEvent(event), nil
+		}
 	case coredata.RiskAnalysisEntityType:
 		action = riskmanagement.ActionRiskAnalysisGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

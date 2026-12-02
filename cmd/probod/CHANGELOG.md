@@ -4,6 +4,13 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Risks keep a change history of their fields and of their links to
+  internal controls, documents and obligations. The risk page has a
+  History tab, and GraphQL, MCP, the CLI and the n8n node read it with
+  the `risk-management:risk:get` permission
+
 ## [0.362.0] - 2026-12-02
 
 ### Added

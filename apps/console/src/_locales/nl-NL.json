@@ -4277,7 +4277,8 @@
       "controls": "Controls",
       "obligations": "Verplichtingen",
       "scenarios": "Scenario's",
-      "treatmentPlans": "Behandelplannen"
+      "treatmentPlans": "Behandelplannen",
+      "history": "Geschiedenis"
     }
   },
   "risksPage": {
@@ -4312,6 +4313,18 @@
       "transferred": "Overdragen",
       "avoided": "Vermijden",
       "unknown": "Onbekend"
+    }
+  },
+  "riskHistoryPage": {
+    "empty": "Nog geen wijzigingen.",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "before": "Voor",
+    "after": "Na",
+    "types": {
+      "CREATED": "Aangemaakt",
+      "UPDATED": "Bijgewerkt",
+      "DELETED": "Verwijderd"
     }
   },
   "formRiskDialog": {

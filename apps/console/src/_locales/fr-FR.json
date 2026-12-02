@@ -4292,7 +4292,8 @@
       "controls": "Contrôles",
       "obligations": "Obligations",
       "scenarios": "Scénarios",
-      "treatmentPlans": "Plans de traitement"
+      "treatmentPlans": "Plans de traitement",
+      "history": "Historique"
     }
   },
   "risksPage": {
@@ -4327,6 +4328,18 @@
       "transferred": "Transférer",
       "avoided": "Éviter",
       "unknown": "Inconnu"
+    }
+  },
+  "riskHistoryPage": {
+    "empty": "Aucune modification pour le moment.",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "before": "Avant",
+    "after": "Après",
+    "types": {
+      "CREATED": "Créé",
+      "UPDATED": "Mis à jour",
+      "DELETED": "Supprimé"
     }
   },
   "formRiskDialog": {

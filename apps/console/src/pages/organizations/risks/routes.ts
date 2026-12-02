@@ -99,6 +99,11 @@ export const riskRoutes = [
         Fallback: LinkCardSkeleton,
         Component: lazy(() => import("./overview/RiskOverviewPageLoader")),
       },
+      {
+        path: "history",
+        Fallback: LinkCardSkeleton,
+        Component: lazy(() => import("./history/RiskHistoryPageLoader")),
+      },
     ],
   },
   {

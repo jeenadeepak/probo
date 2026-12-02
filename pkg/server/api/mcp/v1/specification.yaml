@@ -2320,6 +2320,131 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted risk ID
 
+    RiskChangeType:
+      type: string
+      enum:
+        - CREATED
+        - UPDATED
+        - DELETED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.RiskChangeType
+
+    RiskChangeEventOrderField:
+      type: string
+      enum:
+        - OBSERVED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.RiskChangeEventOrderField
+
+    RiskChangeEventOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/RiskChangeEventOrderField"
+          description: Risk change event order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Risk change event order direction
+
+    RiskChangeEvent:
+      type: object
+      required:
+        - id
+        - organization_id
+        - risk_id
+        - observed_at
+        - change_type
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Risk change event ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        risk_id:
+          $ref: "#/components/schemas/GID"
+          description: Risk ID. The risk may have been deleted since.
+        observed_at:
+          type: string
+          format: date-time
+          description: When Probo wrote the event
+        actor_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+              description: Membership profile that made the change
+            - type: "null"
+              description: No actor
+          description: Membership profile that made the change
+        change_type:
+          $ref: "#/components/schemas/RiskChangeType"
+          description: Risk change type
+        before:
+          anyOf:
+            - type: string
+              description: JSON for the fields before the change
+            - type: "null"
+              description: No previous value
+          description: JSON for the fields before the change
+        after:
+          anyOf:
+            - type: string
+              description: JSON for the fields after the change
+            - type: "null"
+              description: No new value
+          description: JSON for the fields after the change
+
+    ListRiskChangeEventsInput:
+      type: object
+      required:
+        - risk_id
+      properties:
+        risk_id:
+          $ref: "#/components/schemas/GID"
+          description: Risk ID
+        order_by:
+          $ref: "#/components/schemas/RiskChangeEventOrderBy"
+          description: Risk change event order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListRiskChangeEventsOutput:
+      type: object
+      required:
+        - risk_change_events
+      properties:
+        risk_change_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskChangeEvent"
+          description: List of risk change events
+        next_cursor:
+          anyOf:
+            - $ref: "#/components/schemas/CursorKey"
+            - type: "null"
+          description: Next page cursor
+
+    GetRiskChangeEventInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Risk change event ID
+
+    GetRiskChangeEventOutput:
+      type: object
+      required:
+        - risk_change_event
+      properties:
+        risk_change_event:
+          $ref: "#/components/schemas/RiskChangeEvent"
+
     TreatmentPlanOrderField:
       type: string
       enum:
@@ -20744,6 +20869,30 @@ tools:
       $ref: "#/components/schemas/DeleteRiskInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteRiskOutput"
+  - name: listRiskChangeEvents
+    title: List Risk Change Events
+    description: List change events for a risk, newest first by default; order_by can change the direction
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListRiskChangeEventsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListRiskChangeEventsOutput"
+  - name: getRiskChangeEvent
+    title: Get Risk Change Event
+    description: Get a risk change event by ID, including the events of a deleted risk
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetRiskChangeEventInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetRiskChangeEventOutput"
   - name: listInternalControls
     title: List Internal controls
     description: List all internal controls for the organization
