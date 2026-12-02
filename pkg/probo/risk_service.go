@@ -53,7 +53,40 @@ type (
 		Category    *string
 		Note        *string
 	}
+
+	ImportRisksRequest struct {
+		OrganizationID gid.GID
+		Risks          []ImportRiskRow
+		DryRun         bool
+	}
+
+	ImportRiskRow struct {
+		Name        string
+		Description *string
+		Category    string
+		Note        *string
+	}
+
+	// ImportRiskError is the validation error of one field of one row.
+	// Row counts from 1 in the order of the request.
+	ImportRiskError struct {
+		Row     int
+		Field   string
+		Code    validator.ErrorCode
+		Message string
+	}
+
+	// ImportRisksResult holds the created risks, or the errors of every
+	// invalid row when nothing was created.
+	ImportRisksResult struct {
+		Risks  []*coredata.Risk
+		Errors []ImportRiskError
+	}
 )
+
+// MaxImportRisks caps the rows of one import, which runs in a single
+// transaction.
+const MaxImportRisks = 1000
 
 func (crr *CreateRiskRequest) Validate() error {
 	v := validator.New()
@@ -63,6 +96,15 @@ func (crr *CreateRiskRequest) Validate() error {
 	v.Check(crr.Description, "description", validator.SafeText(ContentMaxLength))
 	v.Check(crr.Category, "category", validator.Required(), validator.SafeText(TitleMaxLength))
 	v.Check(crr.Note, "note", validator.SafeText(TitleMaxLength))
+
+	return v.Error()
+}
+
+func (irr *ImportRisksRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(irr.OrganizationID, "organization_id", validator.Required(), validator.GID(coredata.OrganizationEntityType))
+	v.Check(irr.Risks, "risks", validator.Required(), validator.MaxItems(MaxImportRisks))
 
 	return v.Error()
 }
@@ -399,8 +441,120 @@ func (s RiskService) Create(
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
 
-	now := time.Now()
 	organization := coredata.Organization{}
+	risk := newRisk(scope, req)
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := organization.LoadByID(ctx, tx, scope, req.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load organization: %w", err)
+			}
+
+			return insertRisk(ctx, tx, scope, risk)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot create risk: %w", err)
+	}
+
+	return risk, nil
+}
+
+// Import creates the risks of a register in one transaction. It validates
+// every row first: when a row is invalid, or the request is a dry run, it
+// returns the errors of all rows and creates nothing.
+func (s RiskService) Import(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req ImportRisksRequest,
+) (*ImportRisksResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	result := &ImportRisksResult{}
+	requests := make([]CreateRiskRequest, 0, len(req.Risks))
+
+	for i, row := range req.Risks {
+		createReq := CreateRiskRequest{
+			OrganizationID: req.OrganizationID,
+			Name:           row.Name,
+			Description:    row.Description,
+			Category:       row.Category,
+			Note:           row.Note,
+		}
+
+		if err := createReq.Validate(); err != nil {
+			validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+			if !ok {
+				return nil, fmt.Errorf("cannot validate row %d: %w", i+1, err)
+			}
+
+			// An empty value fails both Required and the text check:
+			// keep the first error of each field.
+			reported := map[string]bool{}
+
+			for _, ve := range validationErrors {
+				if reported[ve.Field] {
+					continue
+				}
+
+				reported[ve.Field] = true
+				result.Errors = append(
+					result.Errors,
+					ImportRiskError{
+						Row:     i + 1,
+						Field:   ve.Field,
+						Code:    ve.Code,
+						Message: ve.Message,
+					},
+				)
+			}
+
+			continue
+		}
+
+		requests = append(requests, createReq)
+	}
+
+	if len(result.Errors) > 0 || req.DryRun {
+		return result, nil
+	}
+
+	organization := coredata.Organization{}
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			result.Risks = make([]*coredata.Risk, 0, len(requests))
+
+			if err := organization.LoadByID(ctx, tx, scope, req.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load organization: %w", err)
+			}
+
+			for i, createReq := range requests {
+				risk := newRisk(scope, createReq)
+
+				if err := insertRisk(ctx, tx, scope, risk); err != nil {
+					return fmt.Errorf("cannot insert risk of row %d: %w", i+1, err)
+				}
+
+				result.Risks = append(result.Risks, risk)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot import risks: %w", err)
+	}
+
+	return result, nil
+}
+
+func newRisk(scope coredata.Scoper, req CreateRiskRequest) *coredata.Risk {
+	now := time.Now()
 
 	risk := &coredata.Risk{
 		ID:             gid.New(scope.GetTenantID(), coredata.RiskEntityType),
@@ -416,36 +570,31 @@ func (s RiskService) Create(
 		risk.Note = *req.Note
 	}
 
-	err := s.svc.pg.WithTx(
-		ctx,
-		func(ctx context.Context, tx pg.Tx) error {
-			if err := organization.LoadByID(ctx, tx, scope, req.OrganizationID); err != nil {
-				return fmt.Errorf("cannot load organization: %w", err)
-			}
+	return risk
+}
 
-			if err := risk.Insert(ctx, tx, scope); err != nil {
-				return err
-			}
-
-			if err := coredata.UpsertSearchResource(
-				ctx,
-				tx,
-				risk.ID,
-				risk.OrganizationID,
-				risk.Name,
-				risk.SearchText(),
-			); err != nil {
-				return fmt.Errorf("cannot sync search: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("cannot create risk: %w", err)
+func insertRisk(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	risk *coredata.Risk,
+) error {
+	if err := risk.Insert(ctx, tx, scope); err != nil {
+		return err
 	}
 
-	return risk, nil
+	if err := coredata.UpsertSearchResource(
+		ctx,
+		tx,
+		risk.ID,
+		risk.OrganizationID,
+		risk.Name,
+		risk.SearchText(),
+	); err != nil {
+		return fmt.Errorf("cannot sync search: %w", err)
+	}
+
+	return nil
 }
 
 func (s RiskService) Get(

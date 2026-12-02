@@ -167,6 +167,7 @@ const (
 	ActionRiskGet                          = "risk-management:risk:get"
 	ActionRiskList                         = "risk-management:risk:list"
 	ActionRiskCreate                       = "risk-management:risk:create"
+	ActionRiskImport                       = "risk-management:risk:import"
 	ActionRiskUpdate                       = "risk-management:risk:update"
 	ActionRiskDelete                       = "risk-management:risk:delete"
 	ActionRiskInternalControlMappingCreate = "risk-management:risk:create-internal-control-mapping"

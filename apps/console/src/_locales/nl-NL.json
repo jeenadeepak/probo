@@ -4271,7 +4271,8 @@
     "actions": {
       "document": "Document",
       "publish": "Publiceren",
-      "newRisk": "Nieuw risico"
+      "newRisk": "Nieuw risico",
+      "import": "Importeren"
     },
     "columns": {
       "referenceId": "Referentie-ID",
@@ -4298,6 +4299,49 @@
       "transferred": "Overdragen",
       "avoided": "Vermijden",
       "unknown": "Onbekend"
+    }
+  },
+  "importRisksDialog": {
+    "title": "Risico's importeren",
+    "description": "Importeer een risicoregister uit een CSV-bestand met een kopregel. Elke rij wordt een risico. Alle rijen worden eerst gecontroleerd: als een rij ongeldig is, wordt niets geïmporteerd.",
+    "dropzone": "CSV-bestand, maximaal 1.000 rijen",
+    "fileSummary_one": "{{name}}: {{count}} rij",
+    "fileSummary_other": "{{name}}: {{count}} rijen",
+    "mapping": "Lees elk veld uit een kolom",
+    "notImported": "Niet geïmporteerd",
+    "unnamedColumn": "Kolom {{index}}",
+    "fields": {
+      "name": "Naam van het risico",
+      "category": "Risicocategorie",
+      "description": "Beschrijving",
+      "note": "Notitie"
+    },
+    "rowError": "Rij {{row}}, {{field}}: {{message}}",
+    "codes": {
+      "REQUIRED": "een waarde is verplicht",
+      "TOO_LONG": "de waarde is te lang",
+      "INVALID_FORMAT": "de waarde is niet toegestaan, bijvoorbeeld HTML of een regeleinde in een naam"
+    },
+    "actions": {
+      "changeFile": "Ander bestand kiezen",
+      "check": "Controleren",
+      "import_one": "{{count}} risico importeren",
+      "import_other": "{{count}} risico's importeren"
+    },
+    "messages": {
+      "checked_one": "{{count}} rij is geldig en klaar om te importeren.",
+      "checked_other": "Alle {{count}} rijen zijn geldig en klaar om te importeren.",
+      "imported_one": "{{count}} risico geïmporteerd.",
+      "imported_other": "{{count}} risico's geïmporteerd."
+    },
+    "errors": {
+      "empty": "Het bestand bevat geen rijen om te importeren.",
+      "read": "Het bestand kon niet als CSV worden gelezen.",
+      "missingColumns": "Kies een kolom voor: {{fields}}.",
+      "tooManyRows": "Het bestand bevat {{count}} rijen. Importeer maximaal {{max}} rijen tegelijk.",
+      "invalidRows_one": "{{count}} rij is ongeldig. Er is niets geïmporteerd.",
+      "invalidRows_other": "{{count}} rijen zijn ongeldig. Er is niets geïmporteerd.",
+      "import": "Importeren van risico's mislukt"
     }
   },
   "formRiskDialog": {

@@ -59,6 +59,42 @@ func (r *mutationResolver) CreateRisk(ctx context.Context, input types.CreateRis
 	}, nil
 }
 
+// ImportRisks is the resolver for the importRisks field.
+func (r *mutationResolver) ImportRisks(ctx context.Context, input types.ImportRisksInput) (*types.ImportRisksPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionRiskImport)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]probo.ImportRiskRow, 0, len(input.Risks))
+	for _, risk := range input.Risks {
+		rows = append(
+			rows,
+			probo.ImportRiskRow{
+				Name:        risk.Name,
+				Description: risk.Description,
+				Category:    risk.Category,
+				Note:        risk.Note,
+			},
+		)
+	}
+
+	result, err := r.probo.Risks.Import(
+		ctx,
+		scope,
+		probo.ImportRisksRequest{
+			OrganizationID: input.OrganizationID,
+			Risks:          rows,
+			DryRun:         input.DryRun != nil && *input.DryRun,
+		},
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot import risks", err)
+	}
+
+	return types.NewImportRisksPayload(result), nil
+}
+
 // UpdateRisk is the resolver for the updateRisk field.
 func (r *mutationResolver) UpdateRisk(ctx context.Context, input types.UpdateRiskInput) (*types.UpdateRiskPayload, error) {
 	scope, err := r.authorize(ctx, input.ID, probo.ActionRiskUpdate)

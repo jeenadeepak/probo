@@ -24,6 +24,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/probo"
 )
 
 type (
@@ -67,6 +68,31 @@ func NewRiskEdge(r *coredata.Risk, orderBy coredata.RiskOrderField) *RiskEdge {
 		Cursor: r.CursorKey(orderBy),
 		Node:   NewRisk(r),
 	}
+}
+
+func NewImportRisksPayload(result *probo.ImportRisksResult) *ImportRisksPayload {
+	payload := &ImportRisksPayload{
+		RiskEdges: make([]*RiskEdge, 0, len(result.Risks)),
+		Errors:    make([]*ImportRiskError, 0, len(result.Errors)),
+	}
+
+	for _, risk := range result.Risks {
+		payload.RiskEdges = append(payload.RiskEdges, NewRiskEdge(risk, coredata.RiskOrderFieldCreatedAt))
+	}
+
+	for _, rowError := range result.Errors {
+		payload.Errors = append(
+			payload.Errors,
+			&ImportRiskError{
+				Row:     rowError.Row,
+				Field:   rowError.Field,
+				Code:    string(rowError.Code),
+				Message: rowError.Message,
+			},
+		)
+	}
+
+	return payload
 }
 
 func NewRisk(r *coredata.Risk) *Risk {

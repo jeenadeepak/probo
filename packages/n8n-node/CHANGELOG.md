@@ -4,6 +4,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Risk Import creates up to 1000 risks in one call, or only checks them
+  with Dry Run
+
 ## [0.278.0] - 2026-11-25
 
 ### Added

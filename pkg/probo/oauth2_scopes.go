@@ -410,6 +410,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionRiskGet,
 		ActionRiskList,
 		ActionRiskCreate,
+		ActionRiskImport,
 		ActionRiskUpdate,
 		ActionRiskDelete,
 		ActionRiskInternalControlMappingCreate,

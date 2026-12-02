@@ -23,6 +23,7 @@ package types
 import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/probo"
 )
 
 func NewRisk(r *coredata.Risk) *Risk {
@@ -83,4 +84,29 @@ func NewListRisksOutput(riskPage *page.Page[*coredata.Risk, coredata.RiskOrderFi
 		NextCursor: nextCursor,
 		Risks:      risks,
 	}
+}
+
+func NewImportRisksOutput(result *probo.ImportRisksResult) ImportRisksOutput {
+	output := ImportRisksOutput{
+		Risks:  make([]*Risk, 0, len(result.Risks)),
+		Errors: make([]*ImportRiskError, 0, len(result.Errors)),
+	}
+
+	for _, risk := range result.Risks {
+		output.Risks = append(output.Risks, NewRisk(risk))
+	}
+
+	for _, rowError := range result.Errors {
+		output.Errors = append(
+			output.Errors,
+			&ImportRiskError{
+				Row:     rowError.Row,
+				Field:   rowError.Field,
+				Code:    string(rowError.Code),
+				Message: rowError.Message,
+			},
+		)
+	}
+
+	return output
 }

@@ -4,6 +4,12 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `risk import` imports risks from a CSV file with a header row or a
+  JSON array, with `--column` to read a field from another column and
+  `--dry-run` to check the rows only
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

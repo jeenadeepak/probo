@@ -4286,7 +4286,8 @@
     "actions": {
       "document": "Document",
       "publish": "Publier",
-      "newRisk": "Nouveau risque"
+      "newRisk": "Nouveau risque",
+      "import": "Importer"
     },
     "columns": {
       "referenceId": "ID de référence",
@@ -4313,6 +4314,49 @@
       "transferred": "Transférer",
       "avoided": "Éviter",
       "unknown": "Inconnu"
+    }
+  },
+  "importRisksDialog": {
+    "title": "Importer des risques",
+    "description": "Importez un registre des risques depuis un fichier CSV avec une ligne d’en-tête. Chaque ligne devient un risque. Toutes les lignes sont d’abord vérifiées : si une ligne est invalide, rien n’est importé.",
+    "dropzone": "Fichier CSV, 1 000 lignes au maximum",
+    "fileSummary_one": "{{name}} : {{count}} ligne",
+    "fileSummary_other": "{{name}} : {{count}} lignes",
+    "mapping": "Lire chaque champ depuis une colonne",
+    "notImported": "Non importé",
+    "unnamedColumn": "Colonne {{index}}",
+    "fields": {
+      "name": "Nom du risque",
+      "category": "Catégorie du risque",
+      "description": "Description",
+      "note": "Note"
+    },
+    "rowError": "Ligne {{row}}, {{field}} : {{message}}",
+    "codes": {
+      "REQUIRED": "une valeur est requise",
+      "TOO_LONG": "la valeur est trop longue",
+      "INVALID_FORMAT": "la valeur n’est pas autorisée, par exemple du HTML ou un saut de ligne dans un nom"
+    },
+    "actions": {
+      "changeFile": "Choisir un autre fichier",
+      "check": "Vérifier",
+      "import_one": "Importer {{count}} risque",
+      "import_other": "Importer {{count}} risques"
+    },
+    "messages": {
+      "checked_one": "{{count}} ligne est valide et prête à être importée.",
+      "checked_other": "Les {{count}} lignes sont valides et prêtes à être importées.",
+      "imported_one": "{{count}} risque importé.",
+      "imported_other": "{{count}} risques importés."
+    },
+    "errors": {
+      "empty": "Le fichier ne contient aucune ligne à importer.",
+      "read": "Le fichier n’a pas pu être lu comme un CSV.",
+      "missingColumns": "Choisissez une colonne pour : {{fields}}.",
+      "tooManyRows": "Le fichier contient {{count}} lignes. Importez au maximum {{max}} lignes à la fois.",
+      "invalidRows_one": "{{count}} ligne est invalide. Rien n’a été importé.",
+      "invalidRows_other": "{{count}} lignes sont invalides. Rien n’a été importé.",
+      "import": "Échec de l’importation des risques"
     }
   },
   "formRiskDialog": {

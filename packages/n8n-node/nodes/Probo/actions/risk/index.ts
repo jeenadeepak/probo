@@ -24,6 +24,7 @@ import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as importOp from './import.operation';
 import * as linkInternalControlOp from './linkInternalControl.operation';
 import * as unlinkInternalControlOp from './unlinkInternalControl.operation';
 import * as linkDocumentOp from './linkDocument.operation';
@@ -67,6 +68,12 @@ export const description: INodeProperties[] = [
 				value: 'getAll',
 				description: 'Get many risks',
 				action: 'Get many risks',
+			},
+			{
+				name: 'Import',
+				value: 'import',
+				description: 'Create up to 1000 risks in one call, or only check them',
+				action: 'Import risks',
 			},
 			{
 				name: 'Link Document',
@@ -124,6 +131,7 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...importOp.description,
 	...linkInternalControlOp.description,
 	...unlinkInternalControlOp.description,
 	...linkDocumentOp.description,
@@ -139,6 +147,7 @@ export {
 	deleteOp as delete,
 	getOp as get,
 	getAllOp as getAll,
+	importOp as import,
 	linkInternalControlOp as linkInternalControl,
 	unlinkInternalControlOp as unlinkInternalControl,
 	linkDocumentOp as linkDocument,

@@ -21,6 +21,7 @@
 import { usePageTitle } from "@probo/hooks";
 import {
   Button,
+  IconImport2,
   IconPageTextLine,
   IconPlusLarge,
   IconUpload,
@@ -46,6 +47,7 @@ import { SortableTable, SortableTh } from "#/components/SortableTable";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import { FormRiskDialog } from "./_components/FormRiskDialog";
+import { ImportRisksDialog } from "./_components/ImportRisksDialog";
 import { PublishRiskListDialog } from "./_components/PublishRiskListDialog";
 import { RiskRow } from "./_components/RiskRow";
 
@@ -72,6 +74,7 @@ const risksFragment = graphql`
     last: { type: "Int", defaultValue: null }
   ) {
     canCreateRisk: permission(action: "risk-management:risk:create")
+    canImportRisks: permission(action: "risk-management:risk:import")
     canPublishRisk: permission(action: "risk-management:risk:publish")
     risksDocument {
       id
@@ -119,6 +122,7 @@ export default function RisksPage(props: RisksPageProps) {
   >(risksFragment, queryData.organization);
 
   const canCreateRisk = fragmentData.canCreateRisk;
+  const canImportRisks = fragmentData.canImportRisks;
   const canPublishRisk = fragmentData.canPublishRisk;
   const risksDocument = fragmentData.risksDocument;
   const risks = fragmentData.risks?.edges.map(edge => edge.node) ?? [];
@@ -182,6 +186,18 @@ export default function RisksPage(props: RisksPageProps) {
                 {t("risksPage.actions.publish")}
               </Button>
             </PublishRiskListDialog>
+          )}
+          {canImportRisks && (
+            <ImportRisksDialog
+              onImported={() => {
+                pagination.refetch({}, { fetchPolicy: "network-only" });
+              }}
+              trigger={(
+                <Button variant="secondary" icon={IconImport2}>
+                  {t("risksPage.actions.import")}
+                </Button>
+              )}
+            />
           )}
           {canCreateRisk && (
             <FormRiskDialog

@@ -12791,3 +12791,38 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 		DeletedThirdPartyAgreementID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) ImportRisksTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ImportRisksInput) (*mcp.CallToolResult, types.ImportRisksOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionRiskImport)
+	if err != nil {
+		return nil, types.ImportRisksOutput{}, err
+	}
+
+	rows := make([]probo.ImportRiskRow, 0, len(input.Risks))
+	for _, risk := range input.Risks {
+		rows = append(
+			rows,
+			probo.ImportRiskRow{
+				Name:        risk.Name,
+				Description: risk.Description,
+				Category:    risk.Category,
+				Note:        risk.Note,
+			},
+		)
+	}
+
+	result, err := r.proboSvc.Risks.Import(
+		ctx,
+		scope,
+		probo.ImportRisksRequest{
+			OrganizationID: input.OrganizationID,
+			Risks:          rows,
+			DryRun:         input.DryRun != nil && *input.DryRun,
+		},
+	)
+	if err != nil {
+		return nil, types.ImportRisksOutput{}, mcpx.MapError(ctx, r.logger, "cannot import risks", err)
+	}
+
+	return nil, types.NewImportRisksOutput(result), nil
+}

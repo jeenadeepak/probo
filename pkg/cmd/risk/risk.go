@@ -25,6 +25,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 	"go.probo.inc/probo/pkg/cmd/risk/create"
 	"go.probo.inc/probo/pkg/cmd/risk/delete"
+	riskimport "go.probo.inc/probo/pkg/cmd/risk/import"
 	"go.probo.inc/probo/pkg/cmd/risk/list"
 	"go.probo.inc/probo/pkg/cmd/risk/publish"
 	"go.probo.inc/probo/pkg/cmd/risk/update"
@@ -39,6 +40,7 @@ func NewCmdRisk(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.AddCommand(list.NewCmdList(f))
 	cmd.AddCommand(create.NewCmdCreate(f))
+	cmd.AddCommand(riskimport.NewCmdImport(f))
 	cmd.AddCommand(view.NewCmdView(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))

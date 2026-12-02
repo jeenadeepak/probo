@@ -4,6 +4,14 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Risk registers can be imported: `importRisks` creates up to 1000
+  risks in one transaction, checks every row first and returns the
+  errors of each invalid row, and only checks with `dryRun`. The risks
+  page has an Import dialog for CSV files that maps columns to fields,
+  and MCP adds `importRisks`
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

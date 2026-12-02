@@ -2422,13 +2422,29 @@
   },
   "risksPage": {
     "description": "Risks are potential threats to your organization. Manage them by identifying, assessing, and implementing mitigation measures.",
-    "actions": { "document": "Document", "publish": "Publish", "newRisk": "New Risk" },
+    "actions": { "document": "Document", "publish": "Publish", "newRisk": "New Risk", "import": "Import" },
     "columns": { "referenceId": "Reference ID", "name": "Risk name", "category": "Category", "treatment": "Treatment", "initialRisk": "Initial Risk", "residualRisk": "Residual Risk", "owner": "Owner" }
   },
   "riskOverviewPage": {
     "emptyScores": "Scores are set on a treatment plan in a risk analysis.",
     "fields": { "owner": "Owner", "treatment": "Treatment", "initialRiskScore": "Initial score", "residualRiskScore": "Residual score", "note": "Note" },
     "treatments": { "mitigated": "Mitigate", "accepted": "Accept", "transferred": "Transfer", "avoided": "Avoid", "unknown": "Unknown" }
+  },
+  "importRisksDialog": {
+    "title": "Import risks",
+    "description": "Import a risk register from a CSV file with a header row. Each row becomes a risk. Every row is checked first: when a row is invalid, nothing is imported.",
+    "dropzone": "CSV file, up to 1,000 rows",
+    "fileSummary_one": "{{name}}: {{count}} row",
+    "fileSummary_other": "{{name}}: {{count}} rows",
+    "mapping": "Read each field from a column",
+    "notImported": "Not imported",
+    "unnamedColumn": "Column {{index}}",
+    "fields": { "name": "Risk name", "category": "Risk category", "description": "Description", "note": "Note" },
+    "rowError": "Row {{row}}, {{field}}: {{message}}",
+    "codes": { "REQUIRED": "a value is required", "TOO_LONG": "the value is too long", "INVALID_FORMAT": "the value is not allowed, for example HTML or a line break in a name" },
+    "actions": { "changeFile": "Choose another file", "check": "Check", "import_one": "Import {{count}} risk", "import_other": "Import {{count}} risks" },
+    "messages": { "checked_one": "{{count}} row is valid and ready to import.", "checked_other": "All {{count}} rows are valid and ready to import.", "imported_one": "{{count}} risk imported.", "imported_other": "{{count}} risks imported." },
+    "errors": { "empty": "The file has no rows to import.", "read": "The file could not be read as CSV.", "missingColumns": "Choose a column for: {{fields}}.", "tooManyRows": "The file has {{count}} rows. Import at most {{max}} rows at a time.", "invalidRows_one": "{{count}} row is invalid. Nothing was imported.", "invalidRows_other": "{{count}} rows are invalid. Nothing was imported.", "import": "Failed to import risks" }
   },
   "formRiskDialog": {
     "breadcrumb": { "risks": "Risks", "edit": "Edit Risk", "new": "New Risk" },

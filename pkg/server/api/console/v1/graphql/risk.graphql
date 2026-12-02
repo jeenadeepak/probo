@@ -161,6 +161,7 @@ type RiskEdge {
 
 extend type Mutation {
     createRisk(input: CreateRiskInput!): CreateRiskPayload!
+    importRisks(input: ImportRisksInput!): ImportRisksPayload!
     updateRisk(input: UpdateRiskInput!): UpdateRiskPayload!
     deleteRisk(input: DeleteRiskInput!): DeleteRiskPayload!
     createRiskInternalControlMapping(
@@ -199,6 +200,19 @@ type PublishRiskListPayload {
 
 input CreateRiskInput {
     organizationId: ID!
+    name: String!
+    description: String
+    category: String!
+    note: String
+}
+
+input ImportRisksInput {
+    organizationId: ID!
+    risks: [ImportRiskInput!]!
+    dryRun: Boolean
+}
+
+input ImportRiskInput {
     name: String!
     description: String
     category: String!
@@ -249,6 +263,18 @@ input DeleteRiskObligationMappingInput {
 
 type CreateRiskPayload {
     riskEdge: RiskEdge!
+}
+
+type ImportRisksPayload {
+    riskEdges: [RiskEdge!]!
+    errors: [ImportRiskError!]!
+}
+
+type ImportRiskError {
+    row: Int!
+    field: String!
+    code: String!
+    message: String!
 }
 
 type UpdateRiskPayload {
